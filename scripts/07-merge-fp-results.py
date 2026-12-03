@@ -1,37 +1,37 @@
+#!/usr/bin/env python3
+"""Step 07: merge the FP model results into the filtered DFT composition JSONs.
+
+For every model (mace-omat, mace-mpa, mace-mp0) and every slab kept by step 04, adds FP energies and the FP surface
+and cleavage energies (pydmclab SlabTools, O as the variable element, the model's own reference standard):
+  static           FP single point on each DFT frame, with the FP single point on the DFT-relaxed bulk
+  relaxed initial  FP relaxation started from the first kept DFT frame, with the FP-relaxed bulk
+  relaxed final    FP relaxation started from the final DFT frame, with the FP-relaxed bulk
+Relaxations must have converged to be merged.
+
+Input:  data/04_filtered_dft_jsons/, data/fp-evaluations/<model>/{prediction,relaxation}/<data>/data/consolidated_results.json
+Output: data/07_merged_fp_jsons/, data/07_merge_fp_summary.json
+"""
+
+import argparse
+import functools
+import glob
+import multiprocessing as mp
 import os
 import re
-import glob
-import json
-import argparse
-import multiprocessing as mp
 from typing import Any, Dict, Optional, Tuple
 
+import ujson
+from pydmclab.core.struc import SlabTools
+from pymatgen.core import Structure
 from tqdm import tqdm
 
-try:
-    import ujson
-    USE_UJSON = True
-except ImportError:
-    USE_UJSON = False
-
-try:
-    from pydmclab.core.struc import SlabTools
-    HAS_SLABTOOLS = True
-except ImportError:
-    HAS_SLABTOOLS = False
-
-# Force flush for real-time output in HPC logs
-import functools
 print = functools.partial(print, flush=True)
 
-from pymatgen.core import Structure
-
-SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
-DATA_DIR = os.path.join(SCRIPT_DIR, "..", "data")
-INPUT_COMPOSITION_DIR = os.path.join(DATA_DIR, "4_filtered_dft_jsons")
-OUTPUT_COMPOSITION_DIR = os.path.join(DATA_DIR, "7_merged_fp_jsons")
-METADATA_DIR = os.path.join(SCRIPT_DIR, "..", "metadata")
-FP_EVALS_DIR = os.path.join(SCRIPT_DIR, "..", "FP-evaluations")
+REPO_DIR = os.path.abspath(os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
+INPUT_COMPOSITION_DIR = os.path.join(REPO_DIR, "data", "04_filtered_dft_jsons")
+OUTPUT_COMPOSITION_DIR = os.path.join(REPO_DIR, "data", "07_merged_fp_jsons")
+SUMMARY_PATH = os.path.join(REPO_DIR, "data", "07_merge_fp_summary.json")
+FP_EVALS_DIR = os.path.join(REPO_DIR, "data", "fp-evaluations")
 
 BULK_KEY_RE = re.compile(r"^(?P<composition>.+)_(?P<mpid>mp-\d+)$")
 SLAB_KEY_RE = re.compile(
@@ -53,17 +53,12 @@ MODEL_CONFIG = {
 
 def load_json(path: str) -> Dict[str, Any]:
     with open(path, "r", encoding="utf-8") as f:
-        if USE_UJSON:
-            return ujson.load(f)
-        return json.load(f)
+        return ujson.load(f)
 
 
 def dump_json(path: str, payload: Dict[str, Any]) -> None:
     with open(path, "w", encoding="utf-8") as f:
-        if USE_UJSON:
-            ujson.dump(payload, f, indent=2, ensure_ascii=False)
-        else:
-            json.dump(payload, f, indent=2, ensure_ascii=False)
+        ujson.dump(payload, f, indent=2, ensure_ascii=False)
 
 
 def parse_bulk_key(key: str) -> Optional[Tuple[str, str]]:
@@ -129,9 +124,6 @@ def compute_fp_thermo(
     bulk_e_per_at: float,
     standard: str,
 ) -> Tuple[Optional[float], Optional[float], Optional[str]]:
-    if not HAS_SLABTOOLS:
-        return None, None, "SlabTools unavailable"
-
     try:
         if isinstance(slab_structure, dict):
             slab_structure = Structure.from_dict(slab_structure)
@@ -636,11 +628,6 @@ def process_file_worker(file_path: str) -> Tuple[bool, str, Dict[str, Dict[str, 
         return False, filename, {}, str(exc)
 
 
-def aggregate_stats(total: Dict[str, int], inc: Dict[str, int]) -> None:
-    for key, value in inc.items():
-        total[key] = total.get(key, 0) + int(value)
-
-
 def build_indexes(fp_model_dir: str) -> Dict[str, Any]:
     static_bulk_path = os.path.join(
         fp_model_dir, "prediction", "bulk", "data", "consolidated_results.json"
@@ -797,7 +784,6 @@ def build_indexes(fp_model_dir: str) -> Dict[str, Any]:
         slab_relaxed_final_by_mpid[(mpid, miller, term)] = payload
 
     return {
-        "relaxed_init_overrides": {},
         "bulk_static_exact": bulk_static_exact,
         "bulk_static_by_mpid": bulk_static_by_mpid,
         "bulk_relaxed_exact": bulk_relaxed_exact,
@@ -811,66 +797,8 @@ def build_indexes(fp_model_dir: str) -> Dict[str, Any]:
     }
 
 
-def apply_relaxed_init_overrides(
-    indexes: Dict[str, Any], fp_model_dir: str, override_data_type: str, rerun_strucs_path: str
-) -> Dict[str, int]:
-    """
-    Replace from-initial slab relaxations for the rerun set (slabs whose initial frame changed).
-    Old entries for every rerun slab are dropped first, so a rerun that did not converge leaves
-    the slab without a from-initial relaxation instead of silently reusing the stale one.
-    """
-    override_path = os.path.join(
-        fp_model_dir, "relaxation", override_data_type, "data", "consolidated_results.json"
-    )
-    if not os.path.exists(override_path):
-        raise FileNotFoundError(f"Missing relaxed-init override results: {override_path}")
-
-    rerun_strucs = load_json(rerun_strucs_path)
-    rerun_keys = [
-        (comp, mpid, miller, term)
-        for comp, comp_data in rerun_strucs.items()
-        for mpid, mpid_data in comp_data.items()
-        for miller, miller_data in mpid_data.items()
-        for term in miller_data
-    ]
-
-    exact = indexes["slab_relaxed_initial_exact"]
-    by_mpid = indexes["slab_relaxed_initial_by_mpid"]
-    for comp, mpid, miller, term in rerun_keys:
-        exact.pop((comp, mpid, miller, term), None)
-        by_mpid.pop((mpid, miller, term), None)
-
-    replaced = 0
-    for key, entry in load_json(override_path).items():
-        parsed = parse_slab_relaxation_key(key)
-        if not parsed or not isinstance(entry, dict):
-            continue
-        if not entry.get("converged", False):
-            continue
-        comp, mpid, miller, term = parsed
-        final_energy = entry.get("final_energy")
-        final_structure = entry.get("final_structure")
-        if final_energy is None or not isinstance(final_structure, dict):
-            continue
-        try:
-            final_energy = float(final_energy)
-        except Exception:
-            continue
-        payload = {"final_energy": final_energy, "final_structure": final_structure}
-        exact[(comp, mpid, miller, term)] = payload
-        by_mpid[(mpid, miller, term)] = payload
-        replaced += 1
-
-    stats = {"rerun_slabs": len(rerun_keys), "replaced_converged": replaced,
-             "dropped_without_converged_rerun": len(rerun_keys) - replaced}
-    indexes["relaxed_init_overrides"] = stats
-    return stats
-
-
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Phase 5: Merge FP evaluations into filtered DFT compositions"
-    )
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
         "--fp-models",
         type=str,
@@ -881,36 +809,18 @@ def main() -> None:
     parser.add_argument("--fp-evals-dir", type=str, default=FP_EVALS_DIR)
     parser.add_argument("--composition-dir", type=str, default=INPUT_COMPOSITION_DIR)
     parser.add_argument("--out-dir", type=str, default=OUTPUT_COMPOSITION_DIR)
-    parser.add_argument("--metadata-dir", type=str, default=METADATA_DIR)
+    parser.add_argument("--summary", type=str, default=SUMMARY_PATH)
     parser.add_argument("--cores", type=int, default=None)
-    parser.add_argument(
-        "--relaxed-init-override",
-        type=str,
-        default=None,
-        help="Relaxation data type (e.g. initial-step-slabs-rerun) whose results replace from-initial "
-             "slab relaxations for the slabs in --relaxed-init-override-strucs"
-    )
-    parser.add_argument(
-        "--relaxed-init-override-strucs",
-        type=str,
-        default=os.path.join(DATA_DIR, "4_strucs", "4_slab_strucs_initial_rerun.json"),
-    )
     args = parser.parse_args()
 
-    if not HAS_SLABTOOLS:
-        raise RuntimeError(
-            "pydmclab SlabTools import failed. Run in environment with pydmclab installed."
-        )
-
     os.makedirs(args.out_dir, exist_ok=True)
-    os.makedirs(args.metadata_dir, exist_ok=True)
 
     input_files = sorted(glob.glob(os.path.join(args.composition_dir, "*.json")))
     if not input_files:
         raise FileNotFoundError(f"No composition JSON files found in: {args.composition_dir}")
 
     print("=" * 70)
-    print("PHASE 7: MERGE FP RESULTS")
+    print("STEP 07: MERGE FP RESULTS")
     print(f"Models: {', '.join(args.fp_models)}")
     print(f"Composition files: {len(input_files)}")
     print("=" * 70)
@@ -929,12 +839,6 @@ def main() -> None:
             f"standard={model_cfg['standard']}"
         )
         all_indexes[model_name] = build_indexes(fp_model_dir)
-        if args.relaxed_init_override:
-            ov = apply_relaxed_init_overrides(
-                all_indexes[model_name], fp_model_dir,
-                args.relaxed_init_override, args.relaxed_init_override_strucs,
-            )
-            print(f"  Relaxed-init overrides ({args.relaxed_init_override}): {ov}")
 
     n_processes = args.cores if args.cores is not None else min(mp.cpu_count(), len(input_files))
     n_processes = max(1, n_processes)
@@ -992,15 +896,13 @@ def main() -> None:
         "output_composition_dir": args.out_dir,
         "n_processes": n_processes,
         "stats_by_model": aggregate_by_model,
-        "relaxed_init_overrides": {m: all_indexes[m]["relaxed_init_overrides"] for m in args.fp_models},
         "global_errors": global_errors["count"],
     }
 
-    summary_path = os.path.join(args.metadata_dir, "7_merge_fp_summary_all_models.json")
-    dump_json(summary_path, summary)
-
-    print("\nMerge complete.")
-    print(f"Summary written to: {summary_path}")
+    dump_json(args.summary, summary)
+    print(f"\nSummary written to: {args.summary}")
+    if global_errors["count"]:
+        raise SystemExit(f"{global_errors['count']} composition files failed")
 
 
 if __name__ == "__main__":

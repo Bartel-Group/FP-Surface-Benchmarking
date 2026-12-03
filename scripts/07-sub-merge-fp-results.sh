@@ -5,20 +5,15 @@
 #SBATCH --time=1:30:00
 #SBATCH --mem=300G
 #SBATCH --account=cbartel
-#SBATCH --job-name=7-merge-fp
+#SBATCH --job-name=07-merge-fp
 #SBATCH --partition=msidmc,msismall,msibigmem
 
+# Step 07: merge the FP results of all three models into the filtered DFT JSONs.
+
 SCRIPT_DIR="${SLURM_SUBMIT_DIR:-$(dirname "$(realpath "$0")")}"
-PARENT_DIR=$(realpath "$SCRIPT_DIR/..")
-LOG_DIR=$(realpath "$PARENT_DIR/logs")
+LOG_DIR=$(realpath -m "$SCRIPT_DIR/../logs")
 
 mkdir -p "$LOG_DIR"
+exec > "$LOG_DIR/07_merge_fp_${SLURM_JOB_ID}.o" 2> "$LOG_DIR/07_merge_fp_${SLURM_JOB_ID}.e"
 
-exec > "$LOG_DIR/_7_log_merge_fp_${SLURM_JOB_ID}.o" \
-     2> "$LOG_DIR/_7_log_merge_fp_${SLURM_JOB_ID}.e"
-
-time python "$SCRIPT_DIR/7-merge-fp-results.py" \
-    --fp-models mace-omat mace-mpa mace-mp0 \
-    --fp-evals-dir "$PARENT_DIR/FP-evaluations" \
-    --relaxed-init-override initial-step-slabs-rerun \
-    --cores "$SLURM_CPUS_PER_TASK"
+time python "$SCRIPT_DIR/07-merge-fp-results.py" --fp-models mace-omat mace-mpa mace-mp0 --cores "$SLURM_CPUS_PER_TASK"
