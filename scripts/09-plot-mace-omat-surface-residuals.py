@@ -41,8 +41,6 @@ ABS_FILTER_ENABLED = True
 ABS_FILTER_CUTOFF = 1.0
 
 # Paths for initial/final static-only CSVs produced by the extractor
-DEFAULT_INITIAL_STATIC_CSV = os.path.join(REPO_DIR, "data", "08_csvs", "per_model_residuals_initial_static.csv")
-DEFAULT_FINAL_STATIC_CSV = os.path.join(REPO_DIR, "data", "08_csvs", "per_model_residuals_final_static.csv")
 
 
 def set_rc_params(font_family="sans-serif"):
@@ -395,28 +393,18 @@ def main() -> None:
         save_name = f"mace_omat_surface_residuals_{section}_broken"
         plot_residual_violin_broken(plot_df, args.output_dir, save_name)
 
-    # Also generate plots from initial-step-only and final-step-only static CSVs
-    print('\nGenerating plots from initial-step-only static predictions...')
-    if os.path.exists(DEFAULT_INITIAL_STATIC_CSV):
-        init_df = load_residual_csv(DEFAULT_INITIAL_STATIC_CSV)
-        plot_df = init_df[init_df["Section"] == "static"][['Model', 'Residual']].copy()
-        print(f"initial static: {len(plot_df)} residuals")
+    # Initial-step-only and final-step-only static predictions (written by step 08 next to the main CSV)
+    csv_dir = os.path.dirname(args.csv_path)
+    for which in ("initial", "final"):
+        static_csv = os.path.join(csv_dir, f"per_model_residuals_{which}_static.csv")
+        print(f"\nGenerating plots from {which}-step-only static predictions...")
+        if not os.path.exists(static_csv):
+            raise FileNotFoundError(f"{which.capitalize()} static CSV not found: {static_csv}")
+        static_df = load_residual_csv(static_csv)
+        plot_df = static_df[static_df["Section"] == "static"][['Model', 'Residual']].copy()
+        print(f"{which} static: {len(plot_df)} residuals")
         if len(plot_df) > 0:
-            save_name = "mace_omat_surface_residuals_initial_static_broken"
-            plot_residual_violin_broken(plot_df, args.output_dir, save_name)
-    else:
-        print(f"Initial static CSV not found: {DEFAULT_INITIAL_STATIC_CSV}")
-
-    print('\nGenerating plots from final-step-only static predictions...')
-    if os.path.exists(DEFAULT_FINAL_STATIC_CSV):
-        final_df = load_residual_csv(DEFAULT_FINAL_STATIC_CSV)
-        plot_df = final_df[final_df["Section"] == "static"][['Model', 'Residual']].copy()
-        print(f"final static: {len(plot_df)} residuals")
-        if len(plot_df) > 0:
-            save_name = "mace_omat_surface_residuals_final_static_broken"
-            plot_residual_violin_broken(plot_df, args.output_dir, save_name)
-    else:
-        print(f"Final static CSV not found: {DEFAULT_FINAL_STATIC_CSV}")
+            plot_residual_violin_broken(plot_df, args.output_dir, f"mace_omat_surface_residuals_{which}_static_broken")
 
     print("=" * 80)
     print("DONE")
