@@ -14,7 +14,6 @@ SCRIPT_DIR="${SLURM_SUBMIT_DIR:-$(dirname "$(realpath "$0")")}"
 PARENT_DIR=$(realpath "$SCRIPT_DIR/..")
 LOG_DIR="$PARENT_DIR/calcs"
 mkdir -p "$LOG_DIR"
-export PATH=/users/3/lanne056/.conda/envs/uma/bin:$PATH
 
 exec > "$LOG_DIR/_1_log_dft_last_frames_${SLURM_JOB_ID}.o" 2> "$LOG_DIR/_1_log_dft_last_frames_${SLURM_JOB_ID}.e"
 

@@ -2,7 +2,7 @@
 """
 Step 1: collect the last frame of every DFT slab relaxation, and the DFT bulk cells, into data/.
 
-For each composition JSON (one per parent bulk composition) in FP-benchmarking-concise/data/7_merged_fp_jsons,
+For each composition JSON (one per parent bulk composition) in data/07_merged_fp_jsons (repository root),
 and each slab in it, take the last frame that (i) has an FP entry for all three models (i.e. its FP energy
 was merged) and (ii) has its vacuum along c (the widest empty gap, measured perpendicular to the other two
 cell vectors, lies along c). Save, unchanged from the merged JSON:
@@ -31,7 +31,8 @@ warnings.filterwarnings("ignore")
 
 SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 REPO_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
-DFT_DIR = "/projects/standard/cbartel/shared/projects/ocp/FP-benchmarking-concise/data/7_merged_fp_jsons"
+ROOT_DIR = os.path.abspath(os.path.join(REPO_DIR, "..", ".."))  # repository root
+DFT_DIR = os.path.join(ROOT_DIR, "data", "07_merged_fp_jsons")
 OUT_DIR = os.path.join(REPO_DIR, "data", "1_dft_last_frames")
 MODELS = ["mace-mp0", "mace-mpa", "mace-omat"]
 

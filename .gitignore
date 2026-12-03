@@ -232,3 +232,8 @@ dft/*/scripts/*
 dft/*/data/*
 !dft/*/data/*.json.gz
 dft/_log_launcher_*
+
+# analysis outputs
+analysis/*/data/
+analysis/*/figures/
+analysis/*/calcs/

@@ -2,15 +2,14 @@
 """
 Step 5: per-atom displacement of FP from-initial relaxations from the DFT-relaxed slab, vs depth below the surface.
 
-Slab set (Method C, independent of steps 1-4): the slabs of figures/mace_omat_surface_residuals_from_initial_broken.png,
-i.e. the rows of FP-benchmarking-concise/data/8_csvs/per_model_residuals.csv with sample_type "relax_init", a
+Slab set (independent of steps 1-4): the slabs of figures/mace_omat_surface_residuals_from_initial_broken.png,
+i.e. the rows of data/08_csvs/per_model_residuals.csv with sample_type "relax_init", a
 residual with |residual| <= 1 eV/A^2 (the plot's filter) and all three models present (13,023 slabs). For each:
-  - DFT-relaxed structure: the final DFT frame in data/7_merged_fp_jsons (the step of the relax_init row, which must
+  - DFT-relaxed structure: the final DFT frame in data/07_merged_fp_jsons (the step of the relax_init row, which must
     be the slab's last static step). Checked: largest per-atom |F_DFT| < 0.05 eV/A and vacuum along c
   - kept if at least 10 A thick (depth and thickness from depth_and_thickness() of step 3, on the DFT structure)
-  - FP-relaxed structure: final structure of FP-evaluations/<model>/relaxation/initial-step-slabs, with the slabs of
-    initial-step-slabs-rerun replaced by their rerun (as script 7 does, --relaxed-init-override). Checked: converged,
-    final energy equals the relax_init e_tot in the merged JSON, same species sequence and cell (1e-6 A)
+  - FP-relaxed structure: final structure of data/fp-evaluations/<model>/relaxation/initial-step-slabs. Checked:
+    converged, final energy equals the relax_init e_tot in the merged JSON, same species sequence and cell (1e-6 A)
   - displacement vectors r_FP - r_DFT with the fractional difference wrapped to [-0.5, 0.5) (minimum image in the DFT
     cell); drift = mean displacement vector of the slab; d = |dv - drift| and d_raw = |dv|
   - (dv - drift) split into its component along n = unit(a x b) (dz) and in plane (d_ip)
@@ -43,16 +42,17 @@ warnings.filterwarnings("ignore")
 
 SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 REPO_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
-FPB_DIR = "/projects/standard/cbartel/shared/projects/ocp/FP-benchmarking-concise"
-MERGED_DIR = os.path.join(FPB_DIR, "data", "7_merged_fp_jsons")
-RESIDUALS_CSV = os.path.join(FPB_DIR, "data", "8_csvs", "per_model_residuals.csv")
-RELAX_DIR = os.path.join(FPB_DIR, "FP-evaluations", "{model}", "relaxation", "{run}", "data", "consolidated_results.json")
+ROOT_DIR = os.path.abspath(os.path.join(REPO_DIR, "..", ".."))  # repository root
+MERGED_DIR = os.path.join(ROOT_DIR, "data", "07_merged_fp_jsons")
+RESIDUALS_CSV = os.path.join(ROOT_DIR, "data", "08_csvs", "per_model_residuals.csv")
+RELAX_RESULTS = os.path.join(ROOT_DIR, "data", "fp-evaluations", "{model}", "relaxation", "initial-step-slabs", "data",
+                             "consolidated_results.json")
 OUT_CSV = os.path.join(REPO_DIR, "data", "5_rmsd_by_depth.csv")
 OUT_SUMMARY = os.path.join(REPO_DIR, "data", "5_rmsd_by_depth_summary.txt")
 OUT_THICKNESS = os.path.join(REPO_DIR, "data", "5_slab_thickness_change.csv")
 OUT_ATOMS = os.path.join(REPO_DIR, "data", "5_per_atom_displacements.npz")
 MODELS = ["mace-mp0", "mace-mpa", "mace-omat"]
-ABS_RESIDUAL_CUTOFF = 1.0      # eV/A^2, ABS_FILTER_CUTOFF of scripts/9-plot_mace_omat_surface_residuals.py
+ABS_RESIDUAL_CUTOFF = 1.0      # eV/A^2, ABS_FILTER_CUTOFF of scripts/09-plot-mace-omat-surface-residuals.py
 CELL_TOL = 1e-6                # A
 ENERGY_TOL = 1e-6              # eV
 STRAIN_FIT_MIN_DEPTH = 2.5     # A, atoms used to fit the out-of-plane strain
@@ -98,19 +98,12 @@ def parse_key(key):
 
 
 def load_fp(model):
-    """Final structures of the from-initial relaxations, with the rerun set replaced (dropped if the rerun failed)."""
-    with open(RELAX_DIR.format(model=model, run="initial-step-slabs")) as f:
+    """Final structures of the from-initial relaxations of the set slabs."""
+    with open(RELAX_RESULTS.format(model=model)) as f:
         res = {parse_key(k): v for k, v in json.load(f).items()}
-    with open(RELAX_DIR.format(model=model, run="initial-step-slabs-rerun")) as f:
-        rerun = {parse_key(k): v for k, v in json.load(f).items()}
-    with open(os.path.join(FPB_DIR, "data", "4_strucs", "4_slab_strucs_initial_rerun.json")) as f:
-        rerun_slabs = [(c, m, h, t) for c, cd in json.load(f).items() for m, md in cd.items() for h, hd in md.items() for t in hd]
-    for k in rerun_slabs:
-        res.pop(k, None)
-    res.update(rerun)
     wanted = {(c, *k) for c, slabs in SLABS.items() for k in slabs}
     return {k: (bool(v["converged"]), float(v["final_energy"]), *compact(v["final_structure"]))
-            for k, v in res.items() if k in wanted}, len(rerun_slabs), len(wanted & set(rerun_slabs))
+            for k, v in res.items() if k in wanted}
 
 
 def process(path):
@@ -218,12 +211,9 @@ def main():
     n_set = sum(map(len, SLABS.values()))
     print(f"slabs in the from-initial residual figure with all {len(MODELS)} models: {n_set:,}", flush=True)
 
-    fp_info = {}
     for m in MODELS:
-        FP[m], n_rerun, n_rerun_in_set = load_fp(m)
-        fp_info[m] = n_rerun_in_set
-        print(f"{m}: {len(FP[m]):,} from-initial relaxations of set slabs loaded "
-              f"({n_rerun_in_set} of the {n_rerun} rerun slabs are in the set)", flush=True)
+        FP[m] = load_fp(m)
+        print(f"{m}: {len(FP[m]):,} from-initial relaxations of set slabs loaded", flush=True)
 
     files = sorted(glob.glob(os.path.join(MERGED_DIR, "*.json")), key=os.path.getsize, reverse=True)
     files = [p for p in files if os.path.basename(p)[:-5] in SLABS]
@@ -279,8 +269,7 @@ def main():
         sel = model_i == k
         dm = drifts[drifts[:, 0] == k, 2]
         lines.append(f"{m}:")
-        lines.append(f"  from-initial relaxations missing: {counts[f'{m} missing']}; unconverged: {counts[f'{m} unconverged']} "
-                     f"(rerun relaxations used for {fp_info[m]} set slabs)")
+        lines.append(f"  from-initial relaxations missing: {counts[f'{m} missing']}; unconverged: {counts[f'{m} unconverged']}")
         lines.append(f"  slabs used: {len(dm):,}")
         lines.append(f"  atoms at depth 0-5 A: {sel.sum():,} ({(sel & (g == 0)).sum():,} O, {(sel & (g == 1)).sum():,} cations)")
         lines.append(f"  removed drift |mean displacement| (A): mean {dm.mean():.4f}, median {np.median(dm):.4f}, "

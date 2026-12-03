@@ -2,7 +2,7 @@
 """
 Step 2: FP forces for the frames selected in step 1, one model at a time.
 
-The FP results for all slab frames are in FP-evaluations/<model>/prediction/all-slabs/data/
+The FP results for all slab frames are in data/fp-evaluations/<model>/prediction/all-slabs/data/
 consolidated_results.json (~12 GB, keyed "<formula>_<mpid>_<hkl>_<term>_<frame>"). The file is written with
 indent=2, so every top-level key starts a line with exactly two spaces and a quote; it is streamed in chunks
 and split there, never loaded whole. Only the frames selected in step 1 are kept.
@@ -20,7 +20,8 @@ import numpy as np
 
 SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 REPO_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
-FP_DIR = "/projects/standard/cbartel/shared/projects/ocp/FP-benchmarking-concise/FP-evaluations"
+ROOT_DIR = os.path.abspath(os.path.join(REPO_DIR, "..", ".."))  # repository root
+FP_DIR = os.path.join(ROOT_DIR, "data", "fp-evaluations")
 IN_DIR = os.path.join(REPO_DIR, "data", "1_dft_last_frames")
 OUT_DIR = os.path.join(REPO_DIR, "data", "2_fp_last_frame_forces")
 KEY_START = b'\n  "'
