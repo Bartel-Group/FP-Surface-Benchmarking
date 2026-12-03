@@ -1,1 +1,93 @@
 # FP-Surface-Benchmarking
+
+Code to reproduce the benchmark of the MACE foundation potentials (MACE-MP-0, MACE-MPA-0, MACE-OMat-0) on the
+surface energies and surface thermodynamics of the clean oxide slabs in the Open Catalyst 2022 (OC22) dataset.
+
+The pipeline starts from the raw OC22 DFT relaxation trajectories, adds DFT bulk references, filters the
+trajectories, evaluates the three models (single points and relaxations), and computes surface-energy residuals,
+the O chemical potentials at which slabs cross (surface phase diagrams), and the figures.
+
+## Repository layout
+
+```
+scripts/                  pipeline steps 00-16 (Python scripts and their SLURM submit scripts)
+dft/                      DFT bulk reference calculations (VASP via pydmclab) and their shipped results
+forward-pass-workflow/    batched SLURM evaluation of the MACE models (used by step 06)
+analysis/slab-depth/      force error, coordination and displacement vs depth below the surface
+data/                     all inputs and outputs (created by the pipeline; not tracked)
+figures/, logs/           figures and job logs (not tracked)
+```
+
+## Requirements
+
+Python 3 with [pydmclab](https://github.com/Bartel-Group/pydmclab) (commit `40d8ed1`), mace-torch, pymatgen, ase,
+numpy, pandas, scipy, matplotlib, seaborn, ujson and tqdm. The results were produced with mace-torch 0.3.12,
+torch 2.9.0, pymatgen 2025.5.28, ase 3.25.0, numpy 1.26.4 and pandas 2.3.0.
+
+The submit scripts are written for the Minnesota Supercomputing Institute; change the `#SBATCH` account and
+partition lines (and `dft/launcher.py`, `scripts/06-baseline-fp-configs.json`) for another cluster.
+
+## Input data
+
+Download into `data/raw/`:
+
+| File | Source | md5 |
+|---|---|---|
+| `oc22_all-trajectories.tar.gz` (36 GB) | OC22 trajectories, TODO: download URL | `977b6be1cbac6864e63c4c7fbf8a3fce` |
+| `oc22_metadata.pkl` | OC22 metadata, TODO: download URL | |
+
+The DFT bulk references are included in `dft/*/data/` (gzipped): the Materials Project query, the structures that
+were calculated, and the compiled VASP results. Step 03 reads them directly, so the VASP calculations do not have to
+be rerun.
+
+## Running the pipeline
+
+Run the submit scripts from `scripts/` (`sbatch <script>`), each after the previous step has finished.
+
+| Step | Command | Output |
+|---|---|---|
+| 00 | `sbatch 00-sub-extract-oc22.sh` | `data/raw/oc22_trajectories/` |
+| 01 | `sbatch 01-sub-extract-and-format-trajectories.sh` | `data/01_composition_jsons/`: the 14,948 clean-slab trajectories, one JSON per bulk composition (2,768) |
+| 02 | `python 02-prepare-dft-inputs.py` | `dft/*/data/mpids_*.txt`: bulks to calculate, with and without Hubbard U |
+| (dft) | optional, see below | `dft/*/data/results.json` |
+| 03 | `sbatch 03-sub-merge-dft.sh` | `data/03_merged_dft_jsons/`: bulk references and DFT surface energies |
+| 04 | `sbatch 04-sub-filter-outliers-and-extract-strucs.sh` | `data/04_filtered_dft_jsons/`, `data/04_strucs/`: filtered trajectories and FP input structures |
+| 05 | `sbatch 05-create-prebatches.sh` | `data/fp-evaluations/prebatched-data/` |
+| 06 | `./06-run-fp-models.sh <model> <workflow> <data>` (see below) | `data/fp-evaluations/<model>/<workflow>/<data>/` |
+| 07 | `sbatch 07-sub-merge-fp-results.sh` | `data/07_merged_fp_jsons/`: DFT and FP energies and surface energies |
+| 08 | `sbatch 08-sub-extract-residual-csvs.sh` | `data/08_csvs/`: surface-energy residuals |
+| 09 | `sbatch 09-sub-plot-mace-omat-*.sh` (three scripts) | surface-energy residual figures |
+| 10 | `sbatch 10-sub-compute-intersection-phase-diagrams.sh` | `data/10_intersection_phase_diagrams/` |
+| 11 | `sbatch 11-sub-extract-intersection-mu-o.sh` | `data/11_csvs/intersection_mu_o_residuals.csv` |
+| 12-14 | `sbatch 12-sub-*.sh`, `13-sub-*.sh`, `14-sub-*.sh` | O chemical potential residual, pressure-ratio and temperature-difference figures |
+| 15 | `sbatch 15-sub-count-dft-stats.sh` | `data/15_dft_stats/`: dataset counts |
+| 16 | `sbatch 16-sub-extract-static-energy-residuals.sh` | `data/08_csvs/static_*_energy_residuals_mace_omat.csv.gz`: per-atom slab and bulk energy residuals |
+
+**Step 04 (filtering).** A slab trajectory is kept if the largest per-atom DFT force on its final frame is below
+0.05 eV/Å (the OC22 criterion). Within kept trajectories, steps are removed whose DFT surface energy has a modified
+Z score above 5 (median and MAD over all steps of the force-converged slabs) or deviates by more than 0.05 eV/Å² from
+the 3-step rolling median. A trajectory whose final frame is removed is dropped entirely.
+
+**Step 06 (FP models).** For each model (`mace-mp0`, `mace-mpa`, `mace-omat`), run
+
+```
+./06-run-fp-models.sh <model> prediction all-slabs     # single point on every kept DFT frame
+./06-run-fp-models.sh <model> prediction bulk          # single point on the DFT-relaxed bulks
+./06-run-fp-models.sh <model> relaxation bulk          # cell relaxed
+./06-run-fp-models.sh <model> relaxation initial-step-slabs
+./06-run-fp-models.sh <model> relaxation final-step-slabs
+```
+
+and, when the jobs have finished, the same commands with `collect-only` as a fourth argument. Relaxations use FIRE
+with fmax = 0.03 eV/Å and at most 1,500 steps; slab cells are fixed. `setup-only` prepares a run without submitting it.
+
+**DFT bulk references (optional).** To redo the VASP calculations, run from `dft/`
+`sbatch sub_launcher.sh with-u-vals --launch` and `sbatch sub_launcher.sh without-u-vals --launch`, then rerun
+the launcher without `--launch` when the jobs finish to compile `results.json`. The shipped `query.json.gz` and
+`strucs.json.gz` are reused, so the calculated structures are the same as in the paper.
+
+## Slab depth analysis
+
+`analysis/slab-depth/` computes the FP force error and cation–O coordination versus depth below the surface
+(steps 1–4), and the displacement of the FP-relaxed atoms from the DFT-relaxed slab versus depth (step 5). It reads
+`data/07_merged_fp_jsons`, `data/08_csvs` and `data/fp-evaluations`; see its README.
