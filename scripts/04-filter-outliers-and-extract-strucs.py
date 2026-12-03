@@ -1,35 +1,45 @@
-import os
-import sys
-import glob
-import json
+#!/usr/bin/env python3
+"""Step 04: filter the DFT slab trajectories and export the structures evaluated with the FP models.
+
+Filters, in order (defaults are the values used in the paper):
+  1. Force convergence (whole trajectory): drop the trajectory if the largest per-atom DFT force on its final frame
+     exceeds --fmax-thresh (0.05 eV/A, the OC22 criterion).
+  2. Global modified Z score (per step): drop steps with |0.6745 (gamma - median) / MAD| > --z-thresh (5), where the
+     median and MAD of the DFT surface energy gamma are taken over all steps of force-converged trajectories.
+  3. Rolling median (per step): drop steps whose gamma differs from the median of the 3-step window around them
+     (after step 2) by more than --local-thresh (0.05 eV/A^2).
+  4. Final frame: drop the whole trajectory if its final frame was removed, so every exported final structure is a
+     force-converged frame.
+
+Input:  data/03_merged_dft_jsons/
+Output: data/04_filtered_dft_jsons/  (input JSONs with only the surviving steps, slabs and mp-ids)
+        data/04_strucs/slab_strucs_{initial,final,all}.json, bulk_strucs.json  (FP model inputs, step 06)
+        data/04_strucs/removed_slabs.json  (thresholds, counts, and every removed slab with the stage that removed it)
+"""
+
 import argparse
 import functools
+import glob
 import multiprocessing as mp
+import os
+from typing import List, Tuple
+
 import numpy as np
-from typing import Dict, List, Tuple
+import ujson
 from tqdm import tqdm
 
-try:
-    import ujson
-    USE_UJSON = True
-except ImportError:
-    USE_UJSON = False
-
-# Force flush for real-time output in HPC logs
 print = functools.partial(print, flush=True)
 
-# --- PATHS ---
-SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
-DATA_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, "..", "data"))
-IN_DIR = os.path.join(DATA_DIR, "3_merged_dft_jsons")
-OUT_JSON_DIR = os.path.join(DATA_DIR, "4_filtered_dft_jsons")
-OUT_STRUC_DIR = os.path.join(DATA_DIR, "4_strucs")
+REPO_DIR = os.path.abspath(os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
+IN_DIR = os.path.join(REPO_DIR, "data", "03_merged_dft_jsons")
+OUT_JSON_DIR = os.path.join(REPO_DIR, "data", "04_filtered_dft_jsons")
+OUT_STRUC_DIR = os.path.join(REPO_DIR, "data", "04_strucs")
 
-OUT_INITIAL = os.path.join(OUT_STRUC_DIR, "4_slab_strucs_initial.json")
-OUT_FINAL = os.path.join(OUT_STRUC_DIR, "4_slab_strucs_final.json")
-OUT_ALL = os.path.join(OUT_STRUC_DIR, "4_slab_strucs_all.json")
-OUT_BULK = os.path.join(OUT_STRUC_DIR, "4_bulk_strucs.json")
-OUT_REMOVED = os.path.join(OUT_STRUC_DIR, "4_removed_slabs.json")
+OUT_INITIAL = os.path.join(OUT_STRUC_DIR, "slab_strucs_initial.json")
+OUT_FINAL = os.path.join(OUT_STRUC_DIR, "slab_strucs_final.json")
+OUT_ALL = os.path.join(OUT_STRUC_DIR, "slab_strucs_all.json")
+OUT_BULK = os.path.join(OUT_STRUC_DIR, "bulk_strucs.json")
+OUT_REMOVED = os.path.join(OUT_STRUC_DIR, "removed_slabs.json")
 
 # Globals for passing thresholds to multiprocessing cleanly
 GLOBAL_THRESHOLDS = {}
@@ -55,23 +65,18 @@ def is_force_converged(t_data: dict, fmax_thresh: float) -> bool:
 def extract_surface_energies(file_path: str, fmax_thresh: float) -> List[float]:
     """Pass 1 worker: returns all valid surface energies from force-converged trajectories."""
     energies = []
-    try:
-        with open(file_path, "r", encoding="utf-8") as f:
-            data = ujson.load(f) if USE_UJSON else json.load(f)
-        for comp, comp_data in data.items():
-            for mpid, mpid_data in comp_data.items():
-                if mpid == "metadata": continue
-                slabs = mpid_data.get("slabs", {})
-                for miller, m_data in slabs.items():
-                    for term, t_data in m_data.items():
-                        if not is_force_converged(t_data, fmax_thresh):
-                            continue
-                        for step, s_data in t_data.items():
-                            se = s_data.get("dft", {}).get("surface_energy")
-                            if se is not None:
-                                energies.append(se)
-    except Exception as e:
-        print(f"Error parsing {file_path} for energies: {e}")
+    with open(file_path, "r", encoding="utf-8") as f:
+        data = ujson.load(f)
+    for comp, comp_data in data.items():
+        for mpid, mpid_data in comp_data.items():
+            for miller, m_data in mpid_data.get("slabs", {}).items():
+                for term, t_data in m_data.items():
+                    if not is_force_converged(t_data, fmax_thresh):
+                        continue
+                    for step, s_data in t_data.items():
+                        se = s_data.get("dft", {}).get("surface_energy")
+                        if se is not None:
+                            energies.append(se)
     return energies
 
 def process_file_worker(file_path: str) -> Tuple[bool, str, dict, dict, dict, dict, dict, list]:
@@ -116,14 +121,12 @@ def process_file_worker(file_path: str) -> Tuple[bool, str, dict, dict, dict, di
 
     try:
         with open(file_path, "r", encoding="utf-8") as f:
-            data = ujson.load(f) if USE_UJSON else json.load(f)
+            data = ujson.load(f)
 
         comps_to_delete = []
         for comp, comp_data in data.items():
             mpids_to_delete = []
             for mpid, mpid_data in comp_data.items():
-                if mpid == "metadata": continue
-
                 # We only keep bulk structure if there is at least one surviving slab
                 has_surviving_slabs = False
 
@@ -256,8 +259,7 @@ def process_file_worker(file_path: str) -> Tuple[bool, str, dict, dict, dict, di
             for mpid in mpids_to_delete:
                 del comp_data[mpid]
 
-            non_meta_keys = [k for k in comp_data.keys() if k != "metadata"]
-            if not non_meta_keys:
+            if not comp_data:
                 comps_to_delete.append(comp)
 
         for comp in comps_to_delete:
@@ -265,15 +267,12 @@ def process_file_worker(file_path: str) -> Tuple[bool, str, dict, dict, dict, di
 
         # Write clean data out natively
         with open(out_path, "w", encoding="utf-8") as fw:
-            if USE_UJSON:
-                ujson.dump(data, fw, indent=2, ensure_ascii=False)
-            else:
-                json.dump(data, fw, indent=2, ensure_ascii=False)
+            ujson.dump(data, fw, indent=2, ensure_ascii=False)
 
         return True, filename, initial_strucs, final_strucs, all_strucs, bulk_strucs, stats, removed_slabs
 
     except Exception as e:
-        return False, filename, {}, {}, {}, {}, {}, []
+        return False, f"{filename}: {type(e).__name__}: {e}", {}, {}, {}, {}, {}, []
 
 def merge_nested_dict(d: dict, u: dict) -> dict:
     for k, v in u.items():
@@ -284,10 +283,10 @@ def merge_nested_dict(d: dict, u: dict) -> dict:
     return d
 
 def main():
-    parser = argparse.ArgumentParser(description="Phase 4: Filter Outliers and Extract ML Structures")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--fmax-thresh", type=float, default=0.05, help="Max per-atom force (eV/A) on the final frame for a converged trajectory (OC22: 0.05)")
-    parser.add_argument("--z-thresh", type=float, default=7.0, help="Modified Z-Score threshold for global blowout filter")
-    parser.add_argument("--local-thresh", type=float, default=0.3, help="Absolute surface energy delta threshold for local SCF rolling median filter")
+    parser.add_argument("--z-thresh", type=float, default=5.0, help="modified Z-score threshold for the global filter")
+    parser.add_argument("--local-thresh", type=float, default=0.05, help="surface-energy deviation (eV/A^2) from the 3-step rolling median")
     parser.add_argument("--in-dir", type=str, default=IN_DIR)
     parser.add_argument("--cores", type=int, default=None)
     args = parser.parse_args()
@@ -297,13 +296,12 @@ def main():
 
     input_files = sorted(glob.glob(os.path.join(args.in_dir, "*.json")))
     if not input_files:
-        print(f"Error: No JSON files found in {args.in_dir}")
-        return
+        raise SystemExit(f"No JSON files found in {args.in_dir}")
 
     n_processes = args.cores if args.cores is not None else min(mp.cpu_count(), len(input_files))
 
     print("=" * 60)
-    print("PHASE 4: OUTLIER FILTERING & STRUCTURE EXTRACTION")
+    print("STEP 04: OUTLIER FILTERING & STRUCTURE EXTRACTION")
     print(f"Files: {len(input_files)} | Cores: {n_processes}")
     print(f"Force Fmax Thresh: {args.fmax_thresh} | Global Z-Thresh: {args.z_thresh} | Local SCF Thresh: {args.local_thresh}")
     print("=" * 60)
@@ -319,8 +317,7 @@ def main():
             all_energies.extend(energies)
 
     if not all_energies:
-        print("ERROR: No valid surface energies found in the dataset! Check Phase 3 outputs.")
-        return
+        raise SystemExit("No surface energies found; check the step 03 outputs")
 
     all_energies = np.array(all_energies)
     global_median = float(np.median(all_energies))
@@ -352,6 +349,7 @@ def main():
     agg_stats = {}
 
     success_cnt = 0
+    failed = []
     with mp.Pool(processes=n_processes, initializer=init_worker, initargs=(thresholds,)) as pool:
         for ok, fname, init_d, fin_d, all_d, bulk_d, stats, removed in tqdm(pool.imap_unordered(process_file_worker, input_files), total=len(input_files)):
             if ok:
@@ -366,7 +364,11 @@ def main():
                 for k, v in stats.items():
                     agg_stats[k] = agg_stats.get(k, 0) + v
             else:
+                failed.append(fname)
                 tqdm.write(f"Failed to process {fname}")
+
+    if failed:
+        raise SystemExit(f"{len(failed)} files failed; no structures exported")
 
     print("\n--- FILTERING SUMMARY ---")
     print(f"Original Processed Steps     : {agg_stats['total_steps']:,}")
@@ -398,12 +400,9 @@ def main():
     for name, outpath, data in exports:
         print(f"Writing {name} -> {outpath}")
         with open(outpath, "w", encoding="utf-8") as f:
-            if USE_UJSON:
-                ujson.dump(data, f, indent=2, ensure_ascii=False)
-            else:
-                json.dump(data, f, indent=2, ensure_ascii=False)
+            ujson.dump(data, f, indent=2, ensure_ascii=False)
 
-    print(f"\nPhase 4 Complete. Successfully processed {success_cnt}/{len(input_files)} files.")
+    print(f"\nStep 04 complete. Successfully processed {success_cnt}/{len(input_files)} files.")
 
 if __name__ == "__main__":
     main()
