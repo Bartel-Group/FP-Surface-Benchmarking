@@ -8,7 +8,7 @@ and produces three plots:
   - from_initial residuals
   - from_final residuals
 
-Output is written to FP-benchmarking-concise/figures by default.
+Output is written to figures/ by default.
 """
 
 import argparse
