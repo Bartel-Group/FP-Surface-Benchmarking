@@ -1,0 +1,145 @@
+{
+  "_comment": "Example Workflow Configuration",
+  "_description": {
+    "slurm": "SLURM job submission settings",
+    "torch": "PyTorch optimization settings",
+    "launch": "Workflow execution settings",
+    "memory": "Memory management settings for garbage collection and chunking",
+    "chgnet": "CHGNetConfig model configuration",
+    "mace": "MACEConfig model configuration",
+    "fairchem": "FairChemConfig model configuration",
+    "matgl": "MatGLConfig model configuration"
+  },
+  "slurm": {
+    "total_nodes": 1,
+    "ntasks_per_node": 1,
+    "cpus_per_task": 16,
+    "walltime_in_hours": 12,
+    "mem_per_cpu": 3900,
+    "partition": "msismall,msidmc",
+    "account": "cbartel",
+    "gres": null
+  },
+  "torch": {
+    "num_intraop_threads": null,
+    "num_interop_threads": null
+  },
+  "launch": {
+    "batch_size": 300,
+    "save_interval": 25,
+    "start_index": 0
+  },
+  "memory": {
+    "max_memory_gb": 8.0,
+    "chunk_size": 1000,
+    "gc_frequency": 10
+  },
+  "chgnet": {
+    "relaxation_configs": {
+      "fmax": 0.03,
+      "steps": 1500,
+      "relax_cell": true,
+      "ase_filter": "FrechetCellFilter",
+      "params_asefilter": null,
+      "traj_path": null,
+      "include_obs_in_results": false,
+      "interval": 1,
+      "verbose": true,
+      "convert_to_native_types": true
+    },
+    "relaxer_configs": {
+      "model": "0.3.0",
+      "optimizer": "FIRE",
+      "use_device": "cpu",
+      "check_cuda_mem": false,
+      "stress_weight": 0.006241509125883258,
+      "on_isolated_atoms": "warn",
+      "return_uncorrected_energies": true
+    },
+    "predict_structure_configs": {
+      "task": "efsm",
+      "return_site_energies": false,
+      "return_atom_feas": false,
+      "return_crystal_feas": false,
+      "batch_size": 16
+    }
+  },
+  "mace": {
+    "relaxation_configs": {
+      "fmax": 0.03,
+      "steps": 1500,
+      "relax_cell": true,
+      "ase_filter": "FrechetCellFilter",
+      "params_asefilter": null,
+      "traj_path": null,
+      "include_obs_in_results": false,
+      "interval": 1,
+      "verbose": true,
+      "convert_to_native_types": true
+    },
+    "relaxer_configs": {
+      "models": "mediumomat0",
+      "device": "cpu",
+      "default_dtype": "auto",
+      "model_type": "MACE",
+      "energy_units_to_eV": 1.0,
+      "length_units_to_A": 1.0,
+      "charges_key": "Qs",
+      "compile_mode": null,
+      "fullgraph": true,
+      "enable_cueq": false,
+      "include_dispersion": false,
+      "damping_function": "bj",
+      "dispersion_xc": "pbe",
+      "dispersion_cutoff": 21.167088422553647,
+      "remake_cache": false,
+      "optimizer": "FIRE"
+    },
+    "predict_structure_configs": {}
+  },
+  "fairchem": {
+    "relaxation_configs": {
+      "fmax": 0.03,
+      "steps": 1500,
+      "relax_cell": true,
+      "ase_filter": "FrechetCellFilter",
+      "params_asefilter": null,
+      "traj_path": null,
+      "include_obs_in_results": false,
+      "interval": 1,
+      "verbose": true,
+      "convert_to_native_types": true
+    },
+    "relaxer_configs": {
+      "name_or_path": "uma-s-1p1",
+      "task_name": "omat",
+      "inference_settings": "default",
+      "overrides": null,
+      "device": null,
+      "seed": 42,
+      "optimizer": "FIRE"
+    },
+    "predict_structure_configs": {}
+  },
+  "matgl": {
+    "relaxation_configs": {
+      "fmax": 0.03,
+      "steps": 1500,
+      "relax_cell": true,
+      "ase_filter": "FrechetCellFilter",
+      "params_asefilter": null,
+      "traj_path": null,
+      "include_obs_in_results": false,
+      "interval": 1,
+      "verbose": true,
+      "convert_to_native_types": true
+    },
+    "relaxer_configs": {
+      "potential": "CHGNet-MatPES-PBE-2025.2.10-2.7M-PES",
+      "state_attr": null,
+      "stress_weight": 0.006241509125883258,
+      "optimizer": "FIRE"
+    },
+    "predict_structure_configs": {}
+  }
+}
