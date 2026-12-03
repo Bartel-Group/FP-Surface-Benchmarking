@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Extract the per-atom slab and bulk energy residuals (mace-omat, static) behind the static surface-energy violin.
 
-The energies are the ones already stored in the merged JSONs by 7-merge-fp-results.py:
+The energies are the ones already stored in the merged JSONs by 07-merge-fp-results.py:
 - slab:  static[step]["dft"] vs static[step]["mace-omat"]   (FP single point on the DFT frame)
 - bulk:  bulk["dft"] vs bulk["mace-omat"]["static"]          (FP single point on the DFT-relaxed bulk)
 
@@ -24,11 +24,11 @@ import pandas as pd
 
 SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 REPO_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
-DEFAULT_MERGED_DIR = os.path.join(REPO_DIR, "data", "7_merged_fp_jsons")
-DEFAULT_CSV_DIR = os.path.join(REPO_DIR, "data", "8_csvs")
+DEFAULT_MERGED_DIR = os.path.join(REPO_DIR, "data", "07_merged_fp_jsons")
+DEFAULT_CSV_DIR = os.path.join(REPO_DIR, "data", "08_csvs")
 
 MODEL = "mace-omat"
-FP_STANDARD = "omat"  # MODEL_CONFIG in 7-merge-fp-results.py
+FP_STANDARD = "omat"  # MODEL_CONFIG in 07-merge-fp-results.py
 ROUND_TRIP_MOD = 1353  # ~1,000 frames recomputed with SlabTools (deterministic, by crc32 of sample_id)
 
 
@@ -40,7 +40,7 @@ def _load_module(filename: str, name: str):
 
 
 # reuse loading / per-atom / gamma code from the merge step
-merge7 = _load_module("7-merge-fp-results.py", "merge7")
+merge7 = _load_module("07-merge-fp-results.py", "merge7")
 
 
 def dft_gamma(slab_structure: Dict[str, Any], slab_e_per_at: float, bulk_structure: Dict[str, Any], bulk_e_per_at: float):
@@ -99,7 +99,7 @@ def extract_from_file(file_path: str) -> Tuple[List[Dict[str, Any]], List[Dict[s
                         if not isinstance(step_data, dict):
                             continue
                         fp = step_data.get(MODEL)
-                        # same inclusion rule as 8-extract_mace_omat_plot_data.py
+                        # same inclusion rule as 08-extract-residual-csvs.py
                         if not isinstance(fp, dict) or (fp.get("surface_energy") is None and fp.get("surface_energy_residual") is None):
                             continue
                         dft = step_data.get("dft", {}) or {}
@@ -234,7 +234,7 @@ def main() -> None:
         f"  round trip (SlabTools, gamma_FP - gamma_DFT vs per_model_residuals.csv): "
         f"{rt_pass}/{len(rt)} within 1e-6 eV/A^2, max |diff| = {rt.abs_diff.max():.3e}",
         "",
-        "Energy sources (data/7_merged_fp_jsons/<comp>.json, written by 7-merge-fp-results.py)",
+        "Energy sources (data/07_merged_fp_jsons/<comp>.json, written by 07-merge-fp-results.py)",
         "  E_slab^DFT: slabs[miller][term].static[step].dft.e_tot (OC22 trajectory frame)",
         "  E_slab^FP : slabs[miller][term].static[step]['mace-omat'].e_tot (MACE single point on the DFT frame)",
         "  E_bulk^DFT: bulk.dft.e_tot (recomputed DFT bulk relaxation, one per mp-id)",
@@ -244,7 +244,7 @@ def main() -> None:
         "  mu_O: DFT standard='dmc', functional='pbe' (-4.94228 eV); FP standard='omat' (-4.93914 eV).",
         "",
         "Why mace_omat_correlation.csv disagrees with per_model_residuals.csv",
-        "  8-extract_mace_omat_plot_data.py fills mace_static_residual with the static residual of the surface's",
+        "  08-extract-residual-csvs.py fills mace_static_residual with the static residual of the surface's",
         "  LAST step and repeats it on every step's row; per_model_residuals.csv has the true per-frame value.",
         "  (They agree on all final-step rows.) The correlation file also writes each row 3x (once per model),",
         "  and its mace_bulk_residual uses the MACE-relaxed bulk, mace_slab_residual the relaxed-from-initial slab.",

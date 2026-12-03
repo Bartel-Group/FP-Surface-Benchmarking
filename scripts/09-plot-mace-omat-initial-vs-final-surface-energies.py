@@ -8,7 +8,6 @@ Saves hexbin parity + residuals plots to figures/.
 
 import argparse
 import os
-from typing import List
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -18,12 +17,11 @@ import pandas as pd
 import seaborn as sns
 from scipy import stats
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-from tqdm import tqdm
 
 SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 REPO_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
 DEFAULT_FIGURES_DIR = os.path.join(REPO_DIR, "figures")
-DEFAULT_CSV = os.path.join(REPO_DIR, "data", "8_csvs", "per_model_residuals.csv")
+DEFAULT_CSV = os.path.join(REPO_DIR, "data", "08_csvs", "per_model_residuals.csv")
 
 
 def load_plot_data(csv_path: str) -> pd.DataFrame:

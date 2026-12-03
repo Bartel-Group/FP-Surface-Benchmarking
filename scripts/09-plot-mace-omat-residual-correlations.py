@@ -15,12 +15,11 @@ from matplotlib import patheffects as pe
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from tqdm import tqdm
 
 SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 REPO_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
 DEFAULT_FIGURES_DIR = os.path.join(REPO_DIR, "figures")
-DEFAULT_CSV = os.path.join(REPO_DIR, "data", "8_csvs", "mace_omat_correlation.csv")
+DEFAULT_CSV = os.path.join(REPO_DIR, "data", "08_csvs", "mace_omat_correlation.csv")
 
 
 def set_rc_params(font_family="sans-serif"):

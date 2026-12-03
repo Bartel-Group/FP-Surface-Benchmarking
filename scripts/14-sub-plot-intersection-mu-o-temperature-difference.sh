@@ -8,17 +8,12 @@
 #SBATCH --job-name=14-plot-mu-o-tempdiff
 #SBATCH --partition=msismall,msidmc
 
-SCRIPT_DIR="${SLURM_SUBMIT_DIR:-$(dirname "$(realpath "$0")")}" 
-PARENT_DIR=$(realpath "$SCRIPT_DIR/..")
-LOG_DIR=$(realpath "$PARENT_DIR/logs")
+# Step 14: temperature difference at 1 atm implied by the mu_O residuals (figures/).
+
+SCRIPT_DIR="${SLURM_SUBMIT_DIR:-$(dirname "$(realpath "$0")")}"
+LOG_DIR=$(realpath -m "$SCRIPT_DIR/../logs")
 
 mkdir -p "$LOG_DIR"
+exec > "$LOG_DIR/14_plot_temperature_difference_${SLURM_JOB_ID}.o" 2> "$LOG_DIR/14_plot_temperature_difference_${SLURM_JOB_ID}.e"
 
-exec > "$LOG_DIR/_14_log_plot_intersection_mu_o_temperature_difference_${SLURM_JOB_ID}.o" \
-     2> "$LOG_DIR/_14_log_plot_intersection_mu_o_temperature_difference_${SLURM_JOB_ID}.e"
-
-time python "$SCRIPT_DIR/14-plot_intersection_mu_o_temperature_difference.py" \
-    --csv-path "$PARENT_DIR/data/11_csvs/intersection_mu_o_residuals.csv" \
-    --output-dir "$PARENT_DIR/figures" \
-    --pressure 1.0 \
-    "$@"
+time python "$SCRIPT_DIR/14-plot-intersection-mu-o-temperature-difference.py" --pressure 1.0 --subset-dft-range -10 0 --subset-dft-range -10 10

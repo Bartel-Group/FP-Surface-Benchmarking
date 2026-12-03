@@ -25,11 +25,11 @@ SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 DATA_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, "..", "data"))
 
 DEFAULT_INPUT_DIRS = {
-    "composition": os.path.join(DATA_DIR, "1_composition_jsons_from_trajectories"),
-    "merged": os.path.join(DATA_DIR, "3_merged_dft_jsons"),
-    "filtered": os.path.join(DATA_DIR, "4_filtered_dft_jsons"),
+    "composition": os.path.join(DATA_DIR, "01_composition_jsons"),
+    "merged": os.path.join(DATA_DIR, "03_merged_dft_jsons"),
+    "filtered": os.path.join(DATA_DIR, "04_filtered_dft_jsons"),
 }
-DEFAULT_OUT_DIR = os.path.join(DATA_DIR, "5_dft_stats")
+DEFAULT_OUT_DIR = os.path.join(DATA_DIR, "15_dft_stats")
 
 
 def load_json(file_path: str) -> dict:

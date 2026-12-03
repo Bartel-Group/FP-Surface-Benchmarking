@@ -26,8 +26,8 @@ except Exception:
 
 SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 REPO_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
-DEFAULT_MERGED_DIR = os.path.join(REPO_DIR, "data", "7_merged_fp_jsons")
-DEFAULT_OUT_DIR = os.path.join(REPO_DIR, "data", "8_csvs")
+DEFAULT_MERGED_DIR = os.path.join(REPO_DIR, "data", "07_merged_fp_jsons")
+DEFAULT_OUT_DIR = os.path.join(REPO_DIR, "data", "08_csvs")
 
 
 def load_json(path: str) -> Dict[str, Any]:

@@ -19,7 +19,7 @@ print = functools.partial(print, flush=True)
 
 SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 DATA_DIR = os.path.join(SCRIPT_DIR, "..", "data")
-INPUT_DIR = os.path.join(DATA_DIR, "7_merged_fp_jsons")
+INPUT_DIR = os.path.join(DATA_DIR, "07_merged_fp_jsons")
 OUTPUT_DIR = os.path.join(DATA_DIR, "10_intersection_phase_diagrams")
 
 SLOPE_KEY = "excess_surface_oxygen_density"
@@ -49,51 +49,6 @@ def dump_json(path: str, payload: Dict[str, Any]) -> None:
             ujson.dump(payload, handle, indent=2, ensure_ascii=False)
         else:
             json.dump(payload, handle, indent=2, ensure_ascii=False)
-
-
-def build_residual_index(csv_path: str) -> Dict[str, Dict[str, float]]:
-    """Load surface energy residuals CSV and build per-model lookup by slab ID.
-    
-    Returns: {model: {slab_id: residual_value}}
-    where slab_id = f"{composition}_{mpid}_{miller}_{termination}"
-    """
-    try:
-        import pandas as pd
-    except ImportError:
-        print(f"Warning: pandas not available, skipping residual filtering")
-        return {}
-    
-    if not os.path.exists(csv_path):
-        print(f"Warning: Residuals CSV not found at {csv_path}, skipping filtering")
-        return {}
-    
-    df = pd.read_csv(csv_path)
-    
-    residual_index = {}
-    for model in DEFAULT_MODELS:
-        residual_index[model] = {}
-    
-    for _, row in df.iterrows():
-        model = row.get("model")
-        if model not in residual_index:
-            continue
-        
-        composition = row.get("composition")
-        mpid = row.get("mpid")
-        miller = row.get("miller")
-        termination = row.get("termination")
-        residual = row.get("surface_energy_residual")
-        
-        if None in [composition, mpid, miller, termination, residual]:
-            continue
-        
-        slab_id = f"{composition}_{mpid}_{miller}_{termination}"
-        residual_index[model][slab_id] = abs(float(residual))
-    
-    total_entries = sum(len(v) for v in residual_index.values())
-    print(f"Loaded {total_entries} residual entries from {csv_path}")
-    
-    return residual_index
 
 
 def extract_terms(entry: Optional[Dict[str, Any]]) -> Optional[Dict[str, float]]:
@@ -163,14 +118,12 @@ def normalize_pair_id(slab_a: Dict[str, str], slab_b: Dict[str, str]) -> str:
     return f"{right}__{left}"
 
 
-def collect_valid_slabs(mpid_data: Dict[str, Any], model: str, composition: str, mpid: str, residual_index: Dict[str, Dict[str, float]]) -> List[Dict[str, Any]]:
+def collect_valid_slabs(mpid_data: Dict[str, Any], model: str) -> List[Dict[str, Any]]:
     slabs = mpid_data.get("slabs", {})
     if not isinstance(slabs, dict):
         return []
 
     valid_slabs: List[Dict[str, Any]] = []
-    model_residuals = residual_index.get(model, {})
-    
     for miller, miller_data in slabs.items():
         if not isinstance(miller_data, dict):
             continue
@@ -183,7 +136,6 @@ def collect_valid_slabs(mpid_data: Dict[str, Any], model: str, composition: str,
             if dft_entry is None or fp_entry is None:
                 continue
 
-            # No residual-based filtering: include all slabs with valid DFT and FP terms
             valid_slabs.append(
                 {
                     "miller": str(miller),
@@ -285,7 +237,7 @@ def build_pair_records(slabs: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]
     return pair_records, stats
 
 
-def process_composition_file_for_model(file_path: str, model: str, residual_index: Dict[str, Dict[str, float]]) -> Tuple[str, Dict[str, Any]]:
+def process_composition_file_for_model(file_path: str, model: str) -> Tuple[str, Dict[str, Any]]:
     data = load_json(file_path)
     if not isinstance(data, dict) or not data:
         return os.path.basename(file_path), {}
@@ -300,7 +252,7 @@ def process_composition_file_for_model(file_path: str, model: str, residual_inde
             if mpid == "metadata" or not isinstance(mpid_data, dict):
                 continue
 
-            slabs = collect_valid_slabs(mpid_data, model, composition, mpid, residual_index)
+            slabs = collect_valid_slabs(mpid_data, model)
             pair_records, stats = build_pair_records(slabs)
             comp_output[mpid] = {
                 "n_valid_slabs": len(slabs),
@@ -328,10 +280,9 @@ def worker_process_file_model(args_tuple: Tuple[str, str]) -> Tuple[bool, str, s
     """
     file_path, model = args_tuple
     output_dir = GLOBAL_CONTEXT["output_dir"]
-    residual_index = GLOBAL_CONTEXT.get("residual_index", {})
     
     try:
-        filename, payload = process_composition_file_for_model(file_path, model, residual_index)
+        filename, payload = process_composition_file_for_model(file_path, model)
         model_out_dir = os.path.join(output_dir, model)
         os.makedirs(model_out_dir, exist_ok=True)
         out_path = os.path.join(model_out_dir, filename)
@@ -341,44 +292,17 @@ def worker_process_file_model(args_tuple: Tuple[str, str]) -> Tuple[bool, str, s
         return False, file_path, model, str(e)
 
 
-def old_main() -> None:
-    parser = argparse.ArgumentParser(description="Compute phase 7 oxygen chemical potential intersections")
-    parser.add_argument(
-        "--input-dir",
-        default=INPUT_DIR,
-        help="Directory containing merged phase 5 JSONs",
-    )
-    parser.add_argument(
-        "--output-dir",
-        default=OUTPUT_DIR,
-        help="Directory to write phase 7 JSONs",
-    )
-    args = parser.parse_args()
-
-    os.makedirs(args.output_dir, exist_ok=True)
-
-    input_paths = sorted(glob.glob(os.path.join(args.input_dir, "*.json")))
-    if not input_paths:
-        raise FileNotFoundError(f"No JSON files found in {args.input_dir}")
-
-    print(f"Found {len(input_paths)} composition JSON files")
-    for file_path in tqdm(input_paths, desc="Computing intersections"):
-        filename, payload = process_composition_file(file_path)
-        out_path = os.path.join(args.output_dir, filename)
-        dump_json(out_path, payload)
-
-
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Compute phase 7 oxygen chemical potential intersections")
+    parser = argparse.ArgumentParser(description="Step 10: O chemical potential at which each pair of slabs of the same mp-id cross (DFT and each FP model)")
     parser.add_argument(
         "--input-dir",
         default=INPUT_DIR,
-        help="Directory containing merged phase 5 JSONs",
+        help="step 07 merged JSONs",
     )
     parser.add_argument(
         "--output-dir",
         default=OUTPUT_DIR,
-        help="Directory to write phase 7 JSONs",
+        help="output directory (one subdirectory per model)",
     )
     parser.add_argument(
         "--models",
@@ -405,9 +329,6 @@ def main() -> None:
     print(f"Found {len(input_paths)} composition JSON files")
     print(f"Models: {', '.join(models)}")
     
-    # No surface-residual filtering: proceed with empty residual index
-    residual_index = {}
-    
     # Pre-create output directories
     for model in models:
         model_out_dir = os.path.join(args.output_dir, model)
@@ -422,7 +343,6 @@ def main() -> None:
 
     worker_context = {
         "output_dir": args.output_dir,
-        "residual_index": residual_index,
     }
 
     error_count = 0

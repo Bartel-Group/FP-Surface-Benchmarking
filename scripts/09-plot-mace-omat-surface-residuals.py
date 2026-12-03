@@ -16,17 +16,14 @@ import os
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
-import matplotlib.ticker as ticker
 from matplotlib import patheffects as pe
 import numpy as np
 import pandas as pd
-import seaborn as sns
-from tqdm import tqdm
 
 SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 REPO_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
 DEFAULT_FIGURES_DIR = os.path.join(REPO_DIR, "figures")
-DEFAULT_CSV = os.path.join(REPO_DIR, "data", "8_csvs", "per_model_residuals.csv")
+DEFAULT_CSV = os.path.join(REPO_DIR, "data", "08_csvs", "per_model_residuals.csv")
 MODEL_ORDER = ["mace-mp0", "mace-mpa", "mace-omat"]
 MODEL_DISPLAY_NAMES = {
     "mace-mp0": "MACE-MP-0",
@@ -44,8 +41,8 @@ ABS_FILTER_ENABLED = True
 ABS_FILTER_CUTOFF = 1.0
 
 # Paths for initial/final static-only CSVs produced by the extractor
-DEFAULT_INITIAL_STATIC_CSV = os.path.join(REPO_DIR, "data", "8_csvs", "per_model_residuals_initial_static.csv")
-DEFAULT_FINAL_STATIC_CSV = os.path.join(REPO_DIR, "data", "8_csvs", "per_model_residuals_final_static.csv")
+DEFAULT_INITIAL_STATIC_CSV = os.path.join(REPO_DIR, "data", "08_csvs", "per_model_residuals_initial_static.csv")
+DEFAULT_FINAL_STATIC_CSV = os.path.join(REPO_DIR, "data", "08_csvs", "per_model_residuals_final_static.csv")
 
 
 def set_rc_params(font_family="sans-serif"):
