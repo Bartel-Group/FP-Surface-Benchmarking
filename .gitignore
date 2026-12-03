@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- FP-Surface-Benchmarking: generated data and outputs (not tracked) ---
+/data/
+/logs/
+/figures/
+dft/*/calcs/
+dft/*/scripts/*
+!dft/*/scripts/.gitkeep
+dft/*/data/*
+!dft/*/data/*.json.gz
+dft/_log_launcher_*

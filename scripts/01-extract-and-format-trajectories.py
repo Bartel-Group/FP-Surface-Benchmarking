@@ -15,7 +15,7 @@ where
     oc22_metadata.pkl, separately for each (composition, mpid, miller),
   - step numbers ("0", "1", ...) are the frames of the trajectory in order.
 
-A summary is written to <out-dir>/01_composition_summary.json.
+A summary (composition -> mp-ids and OC22 traj_ids) is written to data/01_composition_summary.json.
 """
 
 import argparse
@@ -35,6 +35,7 @@ RAW_DIR = os.path.join(REPO_DIR, "data", "raw")
 DEFAULT_METADATA = os.path.join(RAW_DIR, "oc22_metadata.pkl")
 DEFAULT_TRAJ_DIR = os.path.join(RAW_DIR, "oc22_trajectories", "trajectories", "oc22", "raw_trajs")
 DEFAULT_OUT_DIR = os.path.join(REPO_DIR, "data", "01_composition_jsons")
+DEFAULT_SUMMARY = os.path.join(REPO_DIR, "data", "01_composition_summary.json")
 
 
 def is_clean_slab(entry):
@@ -108,6 +109,7 @@ def main():
     parser.add_argument("--metadata", default=DEFAULT_METADATA, help="OC22 oc22_metadata.pkl")
     parser.add_argument("--traj-dir", default=DEFAULT_TRAJ_DIR, help="directory of extracted OC22 .traj files")
     parser.add_argument("--out-dir", default=DEFAULT_OUT_DIR)
+    parser.add_argument("--summary", default=DEFAULT_SUMMARY)
     parser.add_argument("--cores", type=int, default=1)
     parser.add_argument("--compositions", nargs="+", help="only these compositions (default: all)")
     parser.add_argument("--remake", action="store_true", help="overwrite existing composition files")
@@ -148,7 +150,7 @@ def main():
             for c, slabs in sorted(groups.items())
         },
     }
-    with open(os.path.join(args.out_dir, "01_composition_summary.json"), "w") as f:
+    with open(args.summary, "w") as f:
         json.dump(summary, f, indent=2)
     print(f"written {summary['written']}, skipped {summary['skipped_existing']}, failed {len(summary['failed'])}")
     if status["failed"]:

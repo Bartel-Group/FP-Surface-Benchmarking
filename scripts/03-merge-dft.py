@@ -1,38 +1,37 @@
-import os
-import sys
-import glob
-import json
+#!/usr/bin/env python3
+"""Step 03: add the DFT bulk reference to every composition JSON and compute DFT surface energies.
+
+For each mp-id with a converged DFT bulk calculation (dft/*/data/results.json[.gz]), the bulk structure and energy
+are stored under {comp: {mpid: {"bulk": {"dft": ...}}}} and every slab frame gets, via pydmclab SlabTools,
+  surface_energy                 (O as the variable element, dmc/PBE standard)
+  cleavage_energy
+  excess_surface_oxygen_density  (excess or deficient O per unit area; 0 for stoichiometric slabs)
+mp-ids without a converged bulk calculation are dropped.
+
+Input:  data/01_composition_jsons/   Output: data/03_merged_dft_jsons/
+"""
+
 import argparse
+import functools
+import glob
+import gzip
+import json
 import multiprocessing as mp
-from typing import Dict, List, Tuple, Any
+import os
+from typing import Dict, Tuple
+
+import ujson
+from pydmclab.core.struc import SlabTools
+from pymatgen.core.structure import Structure
 from tqdm import tqdm
 
-try:
-    import ujson
-    USE_UJSON = True
-except ImportError:
-    USE_UJSON = False
-
-try:
-    from pydmclab.core.struc import SlabTools
-    from pymatgen.core.structure import Structure
-    HAS_SLABTOOLS = True
-except ImportError:
-    HAS_SLABTOOLS = False
-
-# Force flush for real-time output in HPC logs
-import functools
 print = functools.partial(print, flush=True)
 
-# --- PATHS ---
-SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
-DATA_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, "..", "data"))
-COMPOSITION_DIR = os.path.join(DATA_DIR, "1_composition_jsons_from_trajectories")
-OUTPUT_DIR = os.path.join(DATA_DIR, "3_merged_dft_jsons")
-
-DFT_DIR = os.path.join(DATA_DIR, "..", "dft")
-DFT_WITH_U = os.path.join(DFT_DIR, "with-u-vals", "data", "results.json")
-DFT_WITHOUT_U = os.path.join(DFT_DIR, "without-u-vals", "data", "results.json")
+REPO_DIR = os.path.abspath(os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
+COMPOSITION_DIR = os.path.join(REPO_DIR, "data", "01_composition_jsons")
+OUTPUT_DIR = os.path.join(REPO_DIR, "data", "03_merged_dft_jsons")
+DFT_WITH_U = os.path.join(REPO_DIR, "dft", "with-u-vals", "data", "results.json")
+DFT_WITHOUT_U = os.path.join(REPO_DIR, "dft", "without-u-vals", "data", "results.json")
 
 # Used to bypass pickling overhead during multiprocessing
 GLOBAL_DFT_DATA = {}
@@ -40,14 +39,18 @@ GLOBAL_DFT_DATA = {}
 def load_recomputed_bulk_data(json_path: str, functional: str) -> Dict[str, dict]:
     """Loads results.json from bulk relaxation, mapping mp-id -> dft stats."""
     dft_map = {}
-    if not os.path.exists(json_path):
-        print(f"Warning: Missing DFT result file: {json_path}")
-        return dft_map
-        
+    if os.path.exists(json_path):
+        opener = open
+    elif os.path.exists(json_path + ".gz"):
+        opener, json_path = gzip.open, json_path + ".gz"
+    else:
+        raise FileNotFoundError(f"Missing DFT result file: {json_path}[.gz]")
+    print(f"Reading {json_path}")
+
     try:
-        with open(json_path, "r", encoding="utf-8") as f:
-            data = ujson.load(f) if USE_UJSON else json.load(f)
-            
+        with opener(json_path, "rt", encoding="utf-8") as f:
+            data = ujson.load(f)
+
         for key, v in data.items():
             # Keys are typically "Ag1Co1O2--mp-19178--{mag}--{xc}-{type}"
             mpid = None
@@ -79,8 +82,8 @@ def load_recomputed_bulk_data(json_path: str, functional: str) -> Dict[str, dict
                     "functional": functional
                 }
     except Exception as e:
-        print(f"Error loading {json_path}: {e}")
-        
+        raise RuntimeError(f"Error loading {json_path}") from e
+
     return dft_map
 
 
@@ -100,15 +103,12 @@ def process_file_worker(file_path: str, out_dir: str) -> Tuple[bool, str, str]:
     
     try:
         with open(file_path, "r", encoding="utf-8") as f:
-            data = ujson.load(f) if USE_UJSON else json.load(f)
+            data = ujson.load(f)
             
         # Iterate over composition and mp-ids
         for comp, comp_data in list(data.items()):
             mpids_to_delete = []
             for mpid, mpid_data in comp_data.items():
-                if mpid == "metadata":
-                    continue
-                    
                 b_data = GLOBAL_DFT_DATA.get(mpid)
                 if not b_data:
                     mpids_to_delete.append(mpid)
@@ -120,98 +120,93 @@ def process_file_worker(file_path: str, out_dir: str) -> Tuple[bool, str, str]:
                 mpid_data["bulk"]["dft"] = b_data
                 
                 # 2) Calculate properties for existing slabs inside this phase
-                if HAS_SLABTOOLS:
-                    bulk_e_per_at = b_data["e_per_at"]
-                    bulk_struc_dict = b_data["structure"]
-                    bulk_struc_obj = None
+                bulk_e_per_at = b_data["e_per_at"]
+                bulk_struc_dict = b_data["structure"]
+                bulk_struc_obj = None
 
-                    slabs_dict = mpid_data.get("slabs", {})
-                    for miller_idx, miller_data in slabs_dict.items():
-                        for term_idx, term_data in miller_data.items():
-                            for step_idx, step_data in term_data.items():
-                                if "dft" not in step_data:
-                                    continue
-                                
-                                dft_data = step_data["dft"]
-                                slab_struc_dict = dft_data.get("structure", None)
-                                slab_e_per_at = dft_data.get("e_per_at")
-                                
-                                if slab_struc_dict is None or slab_e_per_at is None:
-                                    continue
-                                
-                                try:
-                                    if bulk_struc_obj is None:
-                                        bulk_struc_obj = Structure.from_dict(bulk_struc_dict)
-                                        
-                                    slab_struc_obj = Structure.from_dict(slab_struc_dict)
+                slabs_dict = mpid_data.get("slabs", {})
+                for miller_idx, miller_data in slabs_dict.items():
+                    for term_idx, term_data in miller_data.items():
+                        for step_idx, step_data in term_data.items():
+                            if "dft" not in step_data:
+                                continue
+                            
+                            dft_data = step_data["dft"]
+                            slab_struc_dict = dft_data.get("structure", None)
+                            slab_e_per_at = dft_data.get("e_per_at")
+                            
+                            if slab_struc_dict is None or slab_e_per_at is None:
+                                continue
+                            
+                            try:
+                                if bulk_struc_obj is None:
+                                    bulk_struc_obj = Structure.from_dict(bulk_struc_dict)
                                     
-                                    st = SlabTools(
-                                        slab_structure=slab_struc_obj,
-                                        slab_e_per_at=slab_e_per_at,
-                                        reduced_bulk_composition=bulk_struc_obj,
-                                        bulk_e_per_at=bulk_e_per_at
-                                    )
+                                slab_struc_obj = Structure.from_dict(slab_struc_dict)
+                                
+                                st = SlabTools(
+                                    slab_structure=slab_struc_obj,
+                                    slab_e_per_at=slab_e_per_at,
+                                    reduced_bulk_composition=bulk_struc_obj,
+                                    bulk_e_per_at=bulk_e_per_at
+                                )
 
-                                    excess_surface_oxygen_density = 0.0
-                                    try:
-                                        if not st.is_stoich:
-                                            possible_scenarios = st.possible_off_stoichiometries
-                                            if possible_scenarios:
-                                                for scenario in possible_scenarios:
-                                                    excess_or_deficient_amts = scenario["excess_or_deficient_amts"]
-                                                    total_atoms = sum(
-                                                        abs(amt) for amt in excess_or_deficient_amts.values()
-                                                    )
-                                                    oxygen_count = abs(excess_or_deficient_amts.get("O", 0))
-                                                    scenario["variable_element_percentage"] = (
-                                                        (oxygen_count / total_atoms) * 100
-                                                        if total_atoms > 0
-                                                        else 0
-                                                    )
-
-                                                possible_scenarios.sort(
-                                                    key=lambda x: x["variable_element_percentage"], reverse=True
+                                excess_surface_oxygen_density = 0.0
+                                try:
+                                    if not st.is_stoich:
+                                        possible_scenarios = st.possible_off_stoichiometries
+                                        if possible_scenarios:
+                                            for scenario in possible_scenarios:
+                                                excess_or_deficient_amts = scenario["excess_or_deficient_amts"]
+                                                total_atoms = sum(
+                                                    abs(amt) for amt in excess_or_deficient_amts.values()
+                                                )
+                                                oxygen_count = abs(excess_or_deficient_amts.get("O", 0))
+                                                scenario["variable_element_percentage"] = (
+                                                    (oxygen_count / total_atoms) * 100
+                                                    if total_atoms > 0
+                                                    else 0
                                                 )
 
-                                                surface_area = st.surface_area(verbose=False)
-                                                if surface_area > 0:
-                                                    n_oxygen = possible_scenarios[0]["excess_or_deficient_amts"].get("O", 0)
-                                                    excess_surface_oxygen_density = n_oxygen / (2 * surface_area)
-                                    except Exception:
-                                        excess_surface_oxygen_density = None
-                                    
-                                    dft_data["surface_energy"] = st.surface_energy(
-                                        variable_element="O",
-                                        standard="dmc",
-                                        functional="pbe",
-                                        verbose=False
-                                    )
-                                    dft_data["cleavage_energy"] = st.cleavage_energy(
-                                        variable_element="O",
-                                        verbose=False
-                                    )
-                                    dft_data["excess_surface_oxygen_density"] = excess_surface_oxygen_density
-                                    
-                                except Exception as ev:
-                                    dft_data["surface_energy"] = None
-                                    dft_data["cleavage_energy"] = None
-                                    dft_data["excess_surface_oxygen_density"] = None
-                                    dft_data["_slabtools_error"] = str(ev)
-            
+                                            possible_scenarios.sort(
+                                                key=lambda x: x["variable_element_percentage"], reverse=True
+                                            )
+
+                                            surface_area = st.surface_area(verbose=False)
+                                            if surface_area > 0:
+                                                n_oxygen = possible_scenarios[0]["excess_or_deficient_amts"].get("O", 0)
+                                                excess_surface_oxygen_density = n_oxygen / (2 * surface_area)
+                                except Exception:
+                                    excess_surface_oxygen_density = None
+                                
+                                dft_data["surface_energy"] = st.surface_energy(
+                                    variable_element="O",
+                                    standard="dmc",
+                                    functional="pbe",
+                                    verbose=False
+                                )
+                                dft_data["cleavage_energy"] = st.cleavage_energy(
+                                    variable_element="O",
+                                    verbose=False
+                                )
+                                dft_data["excess_surface_oxygen_density"] = excess_surface_oxygen_density
+                                
+                            except Exception as ev:
+                                dft_data["surface_energy"] = None
+                                dft_data["cleavage_energy"] = None
+                                dft_data["excess_surface_oxygen_density"] = None
+                                dft_data["_slabtools_error"] = str(ev)
+        
             # Remove mpids that lacked converged bulk data
             for mpid in mpids_to_delete:
                 del comp_data[mpid]
                 
-            # If the composition is now empty (or only has metadata), delete it entirely
-            non_meta_keys = [k for k in comp_data.keys() if k != "metadata"]
-            if not non_meta_keys:
+            # If the composition has no mp-ids left, delete it entirely
+            if not comp_data:
                 del data[comp]
             
         with open(out_path, "w", encoding="utf-8") as fw:
-            if USE_UJSON:
-                ujson.dump(data, fw, indent=2, ensure_ascii=False)
-            else:
-                json.dump(data, fw, indent=2, ensure_ascii=False)
+            ujson.dump(data, fw, indent=2, ensure_ascii=False)
                 
         return True, filename, ""
     except Exception as e:
@@ -224,7 +219,7 @@ def process_wrapper(args):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Phase 3: Merge DFT and Calculate Validations")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--composition-dir", type=str, default=COMPOSITION_DIR)
     parser.add_argument("--out-dir", type=str, default=OUTPUT_DIR)
     parser.add_argument("--cores", type=int, default=None)
@@ -232,11 +227,8 @@ def main():
 
     os.makedirs(args.out_dir, exist_ok=True)
     
-    if not HAS_SLABTOOLS:
-        print("CRITICAL WARNING: pydmclab.SlabTools is missing! Energies will not be computed.")
-
     print("=" * 60)
-    print("PHASE 3: MERGE DFT AND CALCULATE VALIDATIONS")
+    print("STEP 03: MERGE DFT BULK REFERENCES AND COMPUTE SURFACE ENERGIES")
     print("=" * 60)
 
     print("Loading recomputed bulk DFT dictionaries...")
