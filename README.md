@@ -86,6 +86,10 @@ with fmax = 0.03 eV/Å and at most 1,500 steps; slab cells are fixed. `setup-onl
 the launcher without `--launch` when the jobs finish to compile `results.json`. The shipped `query.json.gz` and
 `strucs.json.gz` are reused, so the calculated structures are the same as in the paper.
 
+**Materials Project API key.** No key is stored in this repository. A key is only needed to query Materials
+Project again (i.e. if `dft/*/data/query.json.gz` is removed); add your own with `export MP_KEY=<your key>` before
+running `dft/launcher.py`.
+
 ## Slab depth analysis
 
 `analysis/slab-depth/` computes the FP force error and cation–O coordination versus depth below the surface
