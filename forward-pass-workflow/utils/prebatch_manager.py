@@ -31,22 +31,17 @@ class PrebatchManager:
         Initialize the prebatch manager.
         
         Args:
-            prebatch_root: Root directory for prebatched data. Defaults to 
-                          FP-evaluations/prebatched-data/ relative to repo root.
+            prebatch_root: Root directory for prebatched data. Defaults to
+                          data/fp-evaluations/prebatched-data/ in the repo.
             verbose: Enable verbose logging
         """
         self.verbose = verbose
         self.strict_validation = strict_validation
         
         if prebatch_root is None:
-            # Derive path from this file's location
-            # forward-pass-workflow/utils/prebatch_manager.py
-            # -> FP-benchmarking-concise/FP-evaluations/prebatched-data/
-            current_file = Path(__file__).resolve()
-            workflow_utils = current_file.parent
-            workflow_root = workflow_utils.parent
-            fp_benchmarking_concise = workflow_root.parent
-            prebatch_root = fp_benchmarking_concise / "FP-evaluations" / "prebatched-data"
+            # forward-pass-workflow/utils/prebatch_manager.py -> <repo>/data/fp-evaluations/prebatched-data/
+            repo_root = Path(__file__).resolve().parents[2]
+            prebatch_root = repo_root / "data" / "fp-evaluations" / "prebatched-data"
         else:
             prebatch_root = Path(prebatch_root)
         

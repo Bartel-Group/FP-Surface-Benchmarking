@@ -18,7 +18,7 @@ Example usage:
     # Run workflow
     results = workflow.run_workflow(
         structure_file="path/to/structures.json",
-        architecture="chgnet",
+        architecture="mace",
         submit_jobs=True
     )
 """

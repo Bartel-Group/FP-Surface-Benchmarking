@@ -22,10 +22,6 @@ except ImportError:
     import json
     USE_UJSON = False
 
-if TYPE_CHECKING:
-    from pydmclab.mlp.chgnet import Versions, Devices, PredTask
-    import torch
-    
 
 
 @dataclass
@@ -66,69 +62,6 @@ class MemoryConfig:
     max_memory_gb: float = 8.0
     chunk_size: int = 1000
     gc_frequency: int = 10
-
-
-@dataclass
-class CHGNetConfig(BaseMLIPConfig):
-    """
-    CHGNet specific configuration.
-    
-    This dataclass contains parameters segmented into three main categories:
-    1. relaxer_configs - Parameters used to initialize the CHGNet model
-    2. predict_structure_configs - Parameters used for structure prediction
-    3. relaxation_configs - Parameters used for structure relaxation
-    """
-
-    # Relaxer initialization configs
-    model: Optional[Versions] = "0.3.0" 
-    optimizer: str = "FIRE" 
-    use_device: Optional[Devices] = "cpu"  
-    check_cuda_mem: bool = False  
-    stress_weight: Optional[float] = 1 / 160.21766208  
-    on_isolated_atoms: Literal["ignore", "warn", "error"] = "warn"
-    return_uncorrected_energies: bool = True
-    
-    # Predict structure configs
-    task: PredTask = "efsm"  
-    return_site_energies: bool = False  
-    return_atom_feas: bool = False  
-    return_crystal_feas: bool = False  
-    batch_size: int = 16  
-
-    def get_architecture_name(self) -> str:
-        """Get the architecture name."""
-        return "CHGNet"
-    
-    def get_sectioned_configs(self) -> Dict[str, Dict[str, Any]]:
-        """Get configuration sections for this model."""
-        # Get the base relaxation configs from parent class
-        configs = super().get_sectioned_configs()
-        
-        # Add CHGNet-specific configs
-        relaxer_configs = {
-            "model": self.model,
-            "optimizer": self.optimizer,
-            "use_device": self.use_device,
-            "check_cuda_mem": self.check_cuda_mem,
-            "stress_weight": self.stress_weight,
-            "on_isolated_atoms": self.on_isolated_atoms,
-            "return_uncorrected_energies": self.return_uncorrected_energies
-        }
-        
-        predict_structure_configs = {
-            "task": self.task,
-            "return_site_energies": self.return_site_energies,
-            "return_atom_feas": self.return_atom_feas,
-            "return_crystal_feas": self.return_crystal_feas,
-            "batch_size": self.batch_size
-        }
-        
-        configs.update({
-            "relaxer_configs": relaxer_configs,
-            "predict_structure_configs": predict_structure_configs
-        })
-        
-        return configs
 
 
 @dataclass
@@ -208,100 +141,6 @@ class MACEConfig(BaseMLIPConfig):
         return configs
 
 
-@dataclass
-class FairChemConfig(BaseMLIPConfig):
-    """
-    FairChem specific configuration.
-    
-    This dataclass contains parameters segmented into three main categories:
-    1. relaxer_configs - Parameters used to initialize the FairChem model
-    2. predict_structure_configs - Parameters for structure prediction (batch_size, units)
-    3. relaxation_configs - Parameters used for structure relaxation
-    """
-
-    # Relaxation initialization configs
-    name_or_path: str = "uma-s-1p1"  
-    task_name: Literal["omol", "omat", "oc20", "odac", "omc"] | None = "omat"  
-    inference_settings: str = "default"  
-    overrides: dict | None = None  
-    device: Literal["cuda", "cpu"] | None = None  
-    seed: int = 42  
-    optimizer: str = "FIRE"
-    
-    def get_architecture_name(self) -> str:
-        """Get the architecture name."""
-        return "FairChem"
-    
-    def get_sectioned_configs(self) -> Dict[str, Dict[str, Any]]:
-        """Get configuration sections for this model."""
-        # Get the base relaxation configs from parent class
-        configs = super().get_sectioned_configs()
-        
-        # Add FairChem-specific configs
-        relaxer_configs = {
-            "name_or_path": self.name_or_path,
-            "task_name": self.task_name,
-            "inference_settings": self.inference_settings,
-            "overrides": self.overrides,
-            "device": self.device,
-            "seed": self.seed,
-            "optimizer": self.optimizer
-        }
-        
-        # FairChem doesn't have specific predict structure configs in its properties
-        predict_structure_configs = {}
-        
-        configs.update({
-            "relaxer_configs": relaxer_configs,
-            "predict_structure_configs": predict_structure_configs
-        })
-        
-        return configs
-
-@dataclass
-class MatGLConfig(BaseMLIPConfig):
-    """
-    MatGL specific configuration.
-    
-    This dataclass contains parameters segmented into three main categories:
-    1. relaxer_configs - Parameters used to initialize the MatGL model
-    2. predict_structure_configs - Parameters for structure prediction (batch_size, units)
-    3. relaxation_configs - Parameters used for structure relaxation
-    """
-
-    # Relaxation initialization configs
-    potential: str = "CHGNet-MatPES-PBE-2025.2.10-2.7M-PES"
-    state_attr: torch.Tensor | None = None
-    optimizer: str = "FIRE"
-    stress_weight: float = 1 / 160.21766208
-    
-    def get_architecture_name(self) -> str:
-        """Get the architecture name."""
-        return "MatGL"
-    
-    def get_sectioned_configs(self) -> Dict[str, Dict[str, Any]]:
-        """Get configuration sections for this model."""
-        # Get the base relaxation configs from parent class
-        configs = super().get_sectioned_configs()
-        
-        # Add MatGL-specific configs
-        relaxer_configs = {
-            "potential": self.potential,
-            "state_attr": self.state_attr,
-            "stress_weight": self.stress_weight,
-            "optimizer": self.optimizer
-        }
-        
-        # MatGL doesn't have specific predict structure configs in its properties
-        predict_structure_configs = {}
-        
-        configs.update({
-            "relaxer_configs": relaxer_configs,
-            "predict_structure_configs": predict_structure_configs
-        })
-        
-        return configs
-
 class MLIPConfigLoader:
     """
     Unified configuration loader for ML interatomic potentials.
@@ -320,10 +159,7 @@ class MLIPConfigLoader:
 
     # Model config class mapping
     MODEL_CONFIG_CLASSES = {
-        "chgnet": CHGNetConfig,
         "mace": MACEConfig,
-        "fairchem": FairChemConfig,
-        "matgl": MatGLConfig,
     }
     
     # Supported architectures - dynamically generated from MODEL_CONFIG_CLASSES
@@ -599,7 +435,7 @@ class MLIPConfigLoader:
         Get configuration for a specific architecture.
 
         Args:
-            architecture: Architecture name (chgnet, mace, fairchem)
+            architecture: Architecture name ('mace')
 
         Returns:
             Dict: Configuration dictionary for the architecture
@@ -711,11 +547,11 @@ class MLIPConfigLoader:
         Creates unique model identifiers for naming batch directories and files.
         
         Args:
-            architecture: ML architecture name (e.g., 'chgnet', 'mace', 'fairchem')
+            architecture: ML architecture name ('mace')
             configs: Optional configuration dictionary (for future extensibility)
             
         Returns:
-            Model identifier string (e.g., 'chgnet-030', 'mace-omat', 'fairchem-oc22')
+            Model identifier string (e.g., 'mace-omat', 'mace-mpa', 'mace-mp0')
         """
         arch_lower = architecture.lower()
         
@@ -730,10 +566,7 @@ class MLIPConfigLoader:
         
         # Model identifier generation lookup table with lambda functions
         identifier_generators = {
-            "chgnet": lambda cfg: f"chgnet-{cfg.get('model', 'unknown-model').replace('.', '')}",
             "mace": lambda cfg: f"mace-{self._extract_mace_suffix(cfg.get('models', 'unknown-model'))}",
-            "fairchem": lambda cfg: f"fairchem-{cfg.get('name_or_path', 'unknown-model')}-{cfg.get('task_name', 'unknown-task')}",
-            "matgl": lambda cfg: f"matgl-{self._extract_matgl_suffix(cfg.get('potential', 'unknown-model'))}",
         }
         
         # Generate identifier using lookup table
@@ -756,8 +589,3 @@ class MLIPConfigLoader:
             # Clean up model name for other cases
             return model_name.lower().replace("mace", "").replace("-", "").replace("_", "") or "unknown-model"
 
-    def _extract_matgl_suffix(self, potential_name: str) -> str:
-        """Helper function to extract MatGL potential suffix."""
-        sections = potential_name.split("-")
-        sections.extend([""] * (4 - len(sections)))
-        return "-".join(sections[:4])

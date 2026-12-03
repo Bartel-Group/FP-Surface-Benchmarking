@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""
-prebatch_creator.py
+"""Step 05: split a step 04 structure file into batches that step 06 reuses for every FP model.
 
-Utility to create reusable prebatched-data from a large structure JSON.
+Example:
+  python 05-prebatch-creator.py --structure-file ../data/04_strucs/slab_strucs_all.json --batch-sizes 2500
 
-Usage examples:
-  python scripts/prebatch_creator.py --structure-file ../data/4_strucs/4_slab_strucs_all.json --batch-sizes 32,64 --data-name all-slabs
-
-This script will create prebatches under FP-evaluations/prebatched-data by default.
+Prebatches are written to data/fp-evaluations/prebatched-data/<data-name>_batch-<size>/; the data name defaults to
+the structure file name (e.g. slab_strucs_all).
 """
 import argparse
 import shutil
@@ -25,10 +23,7 @@ from utils.prebatch_manager import PrebatchManager
 
 
 def infer_data_name(structure_file: str) -> str:
-    name = Path(structure_file).stem
-    if name.startswith("4_"):
-        return name[2:]
-    return name
+    return Path(structure_file).stem
 
 
 def parse_batch_sizes(value: str):
@@ -51,7 +46,7 @@ def main():
     parser.add_argument("--structure-file", required=True, help="Path to structure JSON file")
     parser.add_argument("--batch-sizes", required=True, help="Comma-separated list of batch sizes, e.g. 32,64", type=parse_batch_sizes)
     parser.add_argument("--data-name", help="Optional data name to use in prebatch dir (defaults inferred)")
-    parser.add_argument("--prebatch-root", help="Optional prebatch root directory (defaults FP-evaluations/prebatched-data)")
+    parser.add_argument("--prebatch-root", help="prebatch root directory (default: data/fp-evaluations/prebatched-data)")
     parser.add_argument("--force", action="store_true", help="Force recreate prebatches even if they exist")
     parser.add_argument("--dry-run", action="store_true", help="Show what would be done without creating files")
 

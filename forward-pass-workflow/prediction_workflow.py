@@ -117,11 +117,11 @@ class PredictionWorkflow:
         This method delegates to the MLIPConfigLoader for proper separation of concerns.
         
         Args:
-            architecture: ML architecture name (e.g., 'chgnet', 'mace', 'fairchem')
+            architecture: ML architecture name ('mace')
             configs: Configuration dictionary containing model-specific settings
             
         Returns:
-            Model identifier string (e.g., 'chgnet-030', 'mace-omat', 'fairchem-oc22')
+            Model identifier string (e.g., 'mace-omat', 'mace-mpa', 'mace-mp0')
         """
         return self.config_loader.generate_model_identifier(architecture, configs)
 
@@ -295,7 +295,7 @@ class PredictionWorkflow:
 
             prebatch_dir_name = f"{data_type}_batch-{batch_size}"
 
-            prebatch_root = Path(__file__).parent.parent / "FP-evaluations" / "prebatched-data"
+            prebatch_root = Path(__file__).resolve().parent.parent / "data" / "fp-evaluations" / "prebatched-data"
             prebatch_dir = prebatch_root / prebatch_dir_name
 
             print(f"  Will register as prebatch: {prebatch_dir_name}")
@@ -479,7 +479,7 @@ class PredictionWorkflow:
         script_path = os.path.join(batch_dir, "prediction_script.py")
         
         # Get architecture from configs
-        architecture = configs.get('model', 'chgnet')
+        architecture = configs.get('model', 'mace')
         
         # Build structure batch file path
         structure_batch_file = os.path.join(batch_dir, f"{batch_id}_refs.json")
@@ -1223,7 +1223,7 @@ class PredictionWorkflow:
 
         Args:
             structure_file: Path to structure JSON file containing structures to predict
-            architecture: ML architecture to use ('chgnet', 'mace', 'fairchem')
+            architecture: ML architecture to use ('mace')
             submit_jobs: Whether to submit SLURM jobs after creating batch files
             collect_only: Only collect results from existing batches (skip setup)
             check_status: Only check the status of existing batches (skip setup)
@@ -1702,42 +1702,42 @@ def main():
         epilog="""
 Examples:
   # Create files without submitting jobs (default)
-  python prediction_workflow.py structures.json chgnet
+  python prediction_workflow.py structures.json mace
   
   # Create files and submit jobs
-  python prediction_workflow.py structures.json chgnet --submit-jobs
+  python prediction_workflow.py structures.json mace --submit-jobs
   
   # Use custom configuration file
-  python prediction_workflow.py structures.json chgnet --config-file config.json --submit-jobs
+  python prediction_workflow.py structures.json mace --config-file config.json --submit-jobs
   
   # Override specific configuration values
-  python prediction_workflow.py structures.json chgnet --submit-jobs \\
+  python prediction_workflow.py structures.json mace --submit-jobs \\
     --config-override "launch.batch_size=1000" "slurm.walltime_in_hours=6"
   
   # Use JSON dictionary for multiple overrides
-  python prediction_workflow.py structures.json chgnet --submit-jobs \\
+  python prediction_workflow.py structures.json mace --submit-jobs \\
     --config-override '{"launch.batch_size": 500, "slurm.partition": "gpu"}'
   
   # Specify custom project reference directory
-  python prediction_workflow.py structures.json chgnet --submit-jobs \\
-    --parent-reference-dir /users/8/noord014/projects/my-project/chgnet-030/bulk/scripts
+  python prediction_workflow.py structures.json mace --submit-jobs \
+    --parent-reference-dir path/to/run/scripts
   
   # Use shared workflow source with project-specific reference
-  python prediction_workflow.py structures.json chgnet --submit-jobs \\
-    --workflow-source-dir /home/cbartel/shared/projects/ocp/oc22/scripts/forward-pass-workflow \\
-    --parent-reference-dir /users/8/noord014/projects/my-project/chgnet-030/bulk/scripts
+  python prediction_workflow.py structures.json mace --submit-jobs \
+    --workflow-source-dir path/to/forward-pass-workflow \
+    --parent-reference-dir path/to/run/scripts
   
   # Check status of running workflow
-  python prediction_workflow.py structures.json chgnet --check-status
+  python prediction_workflow.py structures.json mace --check-status
   
   # Collect results when jobs complete
-  python prediction_workflow.py structures.json chgnet --collect-only
+  python prediction_workflow.py structures.json mace --collect-only
   
   # Force regeneration after config changes
-  python prediction_workflow.py structures.json chgnet --force-regenerate --submit-jobs
+  python prediction_workflow.py structures.json mace --force-regenerate --submit-jobs
   
   # Resubmit only failed batches
-  python prediction_workflow.py structures.json chgnet --resubmit-failed
+  python prediction_workflow.py structures.json mace --resubmit-failed
   
   # Show job cache status and statistics
   python prediction_workflow.py --show-job-cache
@@ -1755,7 +1755,7 @@ Examples:
     parser.add_argument(
         "architecture",
         nargs="?",
-        choices=["chgnet", "mace", "fairchem", "matgl"],
+        choices=["mace"],
         help="ML architecture to use",
     )
 

@@ -70,20 +70,10 @@ def get_structure_by_path(data, path):
 def initialize_model(architecture, relaxer_configs):
     '''Initialize ML potential relaxer.'''
     
-    if architecture.upper() == "CHGNET":
-        from pydmclab.mlp.chgnet.dynamics import CHGNetRelaxer
-        return CHGNetRelaxer(**relaxer_configs)
-    elif architecture.upper() == "MACE":
-        from pydmclab.mlp.mace.dynamics import MACERelaxer
-        return MACERelaxer(**relaxer_configs)
-    elif architecture.upper() == "FAIRCHEM":
-        from pydmclab.mlp.fairchem.dynamics import FAIRChemRelaxer
-        return FAIRChemRelaxer(**relaxer_configs)
-    elif architecture.upper() == "MATGL":
-        from pydmclab.mlp.matgl.dynamics import MatGLRelaxer
-        return MatGLRelaxer(**relaxer_configs)
-    else:
+    if architecture.upper() != "MACE":
         raise ValueError(f"Unsupported architecture: {architecture}")
+    from pydmclab.mlp.mace.dynamics import MACERelaxer
+    return MACERelaxer(**relaxer_configs)
 
 
 def relax_structure(relaxer, structure_dict, relaxation_configs):
