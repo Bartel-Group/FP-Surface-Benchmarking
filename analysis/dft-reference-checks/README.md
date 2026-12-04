@@ -11,10 +11,18 @@ the shipped inputs and write to the repository's `figures/`.
 ## Inputs
 
 **`mp_vs_recomputed_bulk_energies.csv.gz`**: one row per bulk whose recomputed DFT calculation converged (3,239
-mp-ids): `queried_e_per_at`, the Materials Project GGA(+U) energy per atom, and `recomputed_e_per_at`, our energy
-from `dft/*/data/results.json.gz`. The script checks the recomputed column against those files. The queried energies
-are not the entries of `dft/*/data/query.json.gz` for every mp-id (for about half, that query returned a different
-calculation), so they come from a separate Materials Project query; TODO: add the script that made this file.
+mp-ids): `queried_e_per_at`, the Materials Project energy per atom, and `recomputed_e_per_at`, our energy from
+`dft/*/data/results.json.gz`. The plotting script checks the recomputed column against those files.
+`scripts/build-mp-vs-recomputed-bulk-energies.py` builds it (to `data/`) and checks it against the shipped file.
+
+The queried energy is the uncorrected energy per atom of the mp-id's Materials Project computed structure entry,
+taking GGA if present, else GGA+U, else r2SCAN (2,207 GGA, 1,029 GGA+U, 3 r2SCAN). These are not the entries of
+`dft/*/data/query.json.gz` for every mp-id (for about half, that query returned a different calculation): they come
+from a separate query of all OC22 mp-ids made in July 2025, shipped as `inputs/mp_queried_bulk_energies.csv.gz`
+(with the functional and entry id of each). `--requery` fetches them again (needs `MP_KEY`) and reports what changed;
+in December 2026, 11 mp-ids had no entry and 15 energies differed, 3 by 2.8-5.3 eV/atom: Nb13AgO33 (mp-1210284),
+KTi4O8 (mp-1211178) and KV3O7 (mp-1211528) had only an r2SCAN entry in 2025, so their queried energy is an r2SCAN
+energy, and have a GGA(+U) entry now.
 
 **`reoriented_vs_standard_bulk.csv.gz`**: DFT slab frames of 8 compounds with the bulk energy per atom of the
 standard Materials Project cell (`E_bulk_standard`) and of the bulk cell reoriented so that its c axis is normal to
