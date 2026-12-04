@@ -273,8 +273,8 @@ def plot_figure(dft_curves, fp_curves, chemical_potentials, temperature, layout,
 
 # Positions (data coordinates) of the annotations, placed for the 600 K lines
 LAYOUT = {
-    "slope_triangle": (-0.55, 58),      # right-angle corner of the Gamma_O triangle, just below the O^cus line
-    "cleavage_text_y": 70,              # height of the gamma_cleavage label above mu_O = 0
+    "slope_triangle": (-0.55, 54),      # right-angle corner of the Gamma_O triangle, just below the O^cus line
+    "cleavage_text_y": 66,              # height of the gamma_cleavage label above mu_O = 0
     "crit_labels": {"dft": (-0.62, 92), "fp": (-0.9, 47.5)},
 }
 
