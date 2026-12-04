@@ -2,7 +2,8 @@
 
 Minimal workflow for `figures/force_error_and_coordination_by_depth.png`: foundation-potential force error and cation–O coordination
 vs depth below the surface, on the relaxed (last, converged) frames of DFT slab relaxations at least 10 Å
-thick.
+thick (steps 1–4). Steps 5–6 make the SI figure `figures/thickness_change_and_rmsd_by_depth.png`: the slab
+thickness change and the displacement of the FP-relaxed atoms from the DFT-relaxed slab vs depth.
 
 Inputs (read-only, from the main pipeline): `data/07_merged_fp_jsons` (DFT structures, forces, merged FP
 energies), `data/08_csvs/per_model_residuals.csv` (step 5) and
@@ -25,6 +26,12 @@ then, when step 3 has finished (or to redo steps 3–4 from `data/` alone: `sbat
 python 4-plot-force-error-and-coordination-by-depth.py
 ```
 
+Step 5 is independent of steps 1–4 (`sbatch 5-sub-rmsd-by-depth.sh`); when it has finished:
+
+```bash
+python 6-plot-thickness-change-and-rmsd.py
+```
+
 Step 1 skips compositions whose output already exists (so failed tasks can simply be resubmitted); delete
 `data/1_dft_last_frames/` before rerunning it after changing the code or inputs.
 
@@ -42,6 +49,7 @@ Requires numpy, pandas, pymatgen, ase and matplotlib. Logs go to `calcs/`; outpu
 | `3-depth-profiles.py` | `data/3_depth_profiles.npz`: depth, coordination and force error computed from steps 1–2; per-composition sums vs depth for the kept slabs |
 | `4-plot-force-error-and-coordination-by-depth.py` | `figures/force_error_and_coordination_by_depth.png` and `data/4_force_error_and_coordination_by_depth_values.csv` (every plotted value) |
 | `5-rmsd-by-depth.py` (`sbatch 5-sub-rmsd-by-depth.sh`, independent of steps 1–4) | `data/5_rmsd_by_depth.csv`: displacement of FP from-initial relaxations from the DFT-relaxed slab, per model, group (all / O / cation) and depth bin; `data/5_rmsd_by_depth_summary.txt`; `data/5_slab_thickness_change.csv` (FP − DFT slab thickness per slab and model); `data/5_per_atom_displacements.npz` (per-atom values, for checks) |
+| `6-plot-thickness-change-and-rmsd.py` (from `data/` alone) | `figures/thickness_change_and_rmsd_by_depth.png` (SI): (a) relative slab thickness change \|t_FP − t_DFT\| / t_DFT per model (0.5 % bins on 0–20 %; percentages of all slabs, so the ~1.3–1.5 % beyond 20 % are off the axis), (b) RMSD (drift removed, all atoms) vs depth per model |
 
 ## Methods
 

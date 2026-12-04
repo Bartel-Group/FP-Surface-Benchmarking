@@ -99,10 +99,10 @@ def main():
     ax_b.plot(x, y, color="black", lw=4.5, zorder=4)
     rows += [dict(panel="b", series="cation", depth=d, value=v) for d, v in zip(x, y)]
 
-    ax_a.set_ylabel(r"$\langle|\Delta\mathbf{F}|\rangle = \langle|\mathbf{F}_{FP} - \mathbf{F}_{DFT}|\rangle$ (eV/$\mathrm{\AA}$)", size=28, labelpad=12)
+    ax_a.set_ylabel(r"$\overline{\Vert\Delta\mathbf{F}\Vert_2} = \dfrac{1}{n_{\mathrm{atoms}}}\sum_{i=1}^{n_{\mathrm{atoms}}}\Vert\mathbf{F}_{i,\mathrm{FP}} - \mathbf{F}_{i,\mathrm{DFT}}\Vert_2$ (eV/$\mathrm{\AA}$)", size=22, labelpad=12)
     ax_a.set_ylim(0, 0.45)
     ax_a.legend(loc="upper right", frameon=True, fancybox=True, shadow=True)
-    ax_b.set_ylabel("Mean cation–O coordination\n(fraction of bulk)", size=28)
+    ax_b.set_ylabel("Mean $\\mathit{M}$–O coordination\n(fraction of bulk)", size=28)
     ax_b.set_ylim(0.48, 1.02)
     for ax, panel in ((ax_a, "(a)"), (ax_b, "(b)")):
         ax.set_xlim(edges[0], edges[-1])
