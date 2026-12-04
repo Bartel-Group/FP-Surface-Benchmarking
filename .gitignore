@@ -235,3 +235,9 @@ dft/_log_launcher_*
 # analysis outputs
 analysis/*/data/
 analysis/*/calcs/
+analysis/dft-reference-checks/reoriented-bulks/*/calcs/
+analysis/dft-reference-checks/reoriented-bulks/*/scripts/*
+!analysis/dft-reference-checks/reoriented-bulks/*/scripts/.gitkeep
+analysis/dft-reference-checks/reoriented-bulks/*/data/*
+!analysis/dft-reference-checks/reoriented-bulks/*/data/*.json.gz
+analysis/dft-reference-checks/reoriented-bulks/_log_launcher_*

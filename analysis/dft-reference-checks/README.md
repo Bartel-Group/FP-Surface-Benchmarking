@@ -8,6 +8,9 @@ the shipped inputs and write to the repository's `figures/`.
 | `scripts/plot-mp-vs-recomputed-bulk-energies.py` | `bulk_energies_comparison_combined.png`: our recomputed bulk energies (OC22-compatible settings) vs Materials Project | `inputs/mp_vs_recomputed_bulk_energies.csv.gz` |
 | `scripts/plot-reoriented-vs-standard-bulk.py` | `bulk_energy_comparison_combined.png` and `surface_energy_comparison_combined.png`: bulk and surface energies with surface-oriented vs standard bulk cells | `inputs/reoriented_vs_standard_bulk.csv.gz` |
 
+The two input tables are made by `scripts/build-mp-vs-recomputed-bulk-energies.py` and
+`scripts/build-reoriented-vs-standard-bulk.py` (the second needs pydmclab), described below.
+
 ## Inputs
 
 **`mp_vs_recomputed_bulk_energies.csv.gz`**: one row per bulk whose recomputed DFT calculation converged (3,239
@@ -27,5 +30,22 @@ energy, and have a GGA(+U) entry now.
 **`reoriented_vs_standard_bulk.csv.gz`**: DFT slab frames of 8 compounds with the bulk energy per atom of the
 standard Materials Project cell (`E_bulk_standard`) and of the bulk cell reoriented so that its c axis is normal to
 the slab surface (`E_bulk_reoriented`), each with two k-point settings (VASP `KSPACING`, and a line density of 30),
-and the surface energy computed with each bulk reference. The plots use the line-density-30 rows (102 slab frames). TODO: add the
-calculations and script that made this file.
+and the surface energy computed with each bulk reference. The plots use the line-density-30 rows (102 slab frames).
+`scripts/build-reoriented-vs-standard-bulk.py` builds it (to `data/`) and checks it against the shipped file (same
+rows and values; it also fills `E_slab` on the 12 rows without a reoriented bulk, which the shipped file leaves empty).
+
+It reads the bulk calculations in `reoriented-bulks/` and the slab frames in `inputs/reoriented_bulk_slab_frames.json.gz`:
+the first and last DFT frame of every termination of these slabs, taken from the OC22 composition JSONs of an earlier
+version of this pipeline (before the Method C filter). With `--slab-json-dir data/04_filtered_dft_jsons` the frames
+come from this pipeline's step 04 instead; that gives 110 line-density-30 pairs instead of 102 (more terminations of
+BaNiO3, CaCuO2 and SrO2, none of BaO (211)) and a mean absolute surface-energy difference of 0.41 instead of
+0.38 meV/A^2 (maximum 1.67 meV/A^2 in both).
+
+## Reoriented bulk calculations
+
+`reoriented-bulks/` holds the eight VASP (pydmclab) sets behind that table, `<bulk>-<kpoints>-<u>`: standard or
+reoriented cells, KSPACING or line density 30, and GGA+U (AlVO4, BaNiO3, NiO, NiTiO3; Ni 6.2, V 3.25 eV) or GGA
+(BaAlO3, BaO, CaCuO2, SrO2). Each set's `data/` ships the calculated structures, the compiled results and, for the
+standard sets, the Materials Project query (gzipped). `launcher.py` (via `sub_launcher.sh <set> [--launch]`) prepares
+and runs a set with the settings of the original runs (configs identical); `generate-reoriented-bulks.py` makes the
+reoriented cells from the relaxed standard KSPACING bulks (it reproduces the shipped structures).
