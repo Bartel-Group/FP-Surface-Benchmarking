@@ -150,6 +150,7 @@ def main():
             for c, slabs in sorted(groups.items())
         },
     }
+    os.makedirs(os.path.dirname(os.path.abspath(args.summary)), exist_ok=True)
     with open(args.summary, "w") as f:
         json.dump(summary, f, indent=2)
     print(f"written {summary['written']}, skipped {summary['skipped_existing']}, failed {len(summary['failed'])}")

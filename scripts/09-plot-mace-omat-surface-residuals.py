@@ -136,7 +136,7 @@ def plot_residual_violin_broken(plot_df, output_dir, save_name):
             upper_bound = model_data.quantile(1 - outlier_prop / 2)
             truncated_data = model_data[(model_data >= lower_bound) & (model_data <= upper_bound)].values
             if len(truncated_data) > 50000:
-                truncated_data = np.random.choice(truncated_data, 50000, replace=False)
+                truncated_data = np.random.default_rng(0).choice(truncated_data, 50000, replace=False)  # fixed seed: reproducible violins
             violin_data.append(truncated_data)
         else:
             violin_data.append(np.array([]))
