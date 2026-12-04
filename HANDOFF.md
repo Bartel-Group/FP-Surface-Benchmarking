@@ -38,17 +38,18 @@ Done on the cluster:
 
 ## Remaining work
 
-1. **Merge the locally plotted figures.** Several paper figures were made on the laptop with the scripts in
-   `surface-benchmarking-paper/figure-plotting/`, not with the cluster plotting scripts here. Bring the final
-   versions of those scripts into this repo and remove the cluster versions they replace, so each paper figure
-   has exactly one script that makes it:
-   - Cluster plotting scripts that may be replaced: `scripts/09-plot-mace-omat-*.py` (3), `scripts/12-14-plot-*.py`,
-     `analysis/slab-depth/scripts/4-plot-force-error-and-coordination-by-depth.py`.
-   - Plotting scripts should read the CSVs below from their repo paths (default arguments), write to `figures/`,
-     and follow the conventions in "How to work" below.
-   - Check every plotting script for random subsampling without a fixed seed (the static violin had this).
-   - The slab-depth force-error and coordination figure was recreated locally; its plotting script and inputs
-     should end up in `analysis/slab-depth/`.
+1. **Merge the locally plotted figures: done for `surface-benchmarking-paper/` (2026-12-04).** The ten paper
+   figures made there now each have one script in this repo (README "Figures" table). Every one was checked on
+   the laptop copies of the CSVs: pixel-identical to the paper PNG, except the static surface-residual violin,
+   whose subsample is now seeded (only the violin outlines change, 0.26 % of pixels). Still to do:
+   - **Rerun steps 10 and 11 on the cluster.** The slope-bucket panels of step 12 read four new columns of
+     `intersection_mu_o_residuals.csv` (pair slope and cleavage-energy differences), replacing the laptop-only
+     `intersection_mu_o_debug_pairs.csv`. To check the rerun, compare the MACE-OMat-0 rows with
+     `surface-benchmarking-paper/figure-plotting/intersection_mu_o_error_vs_slope.csv` (same 18,443 pairs; |slope
+     difference| and |dft - fp relative cleavage-energy difference| should match), then rerun step 12 and compare
+     with the paper figure.
+   - Paper figures made in other repositories (SI): not yet collected.
+   - Step 08 still writes `per_model_residuals_{initial,final}_static.csv`, which no paper figure reads any more.
 2. **Environment file.** Add an `environment.yml` (or similar). Versions used for the results: mace-torch 0.3.12,
    torch 2.9.0, pymatgen 2025.5.28, ase 3.25.0, numpy 1.26.4, pandas 2.3.0, matplotlib 3.10.3, seaborn 0.13.2,
    scipy 1.15.3, ujson 5.10.0, tqdm 4.67.1, and pydmclab at commit `40d8ed1` (github.com/Bartel-Group/pydmclab).
@@ -66,8 +67,8 @@ These are produced on the cluster and are not in git; copy them to the same path
 | `data/08_csvs/per_model_residuals.csv` | step 08 | one row per sample, model and sample type (`static`, `relax_init`, `relax_final`); DFT and FP surface energies and residual |
 | `data/08_csvs/per_model_residuals_initial_static.csv`, `..._final_static.csv` | step 08 | static residuals on the first / final kept DFT frame only |
 | `data/08_csvs/mace_omat_correlation.csv` | step 08 | MACE-OMat-0 surface, bulk and slab residuals per sample |
-| `data/08_csvs/static_{slab,bulk}_energy_residuals_mace_omat.csv.gz` | step 16 | per-atom slab and bulk energy residuals behind the static violin |
-| `data/11_csvs/intersection_mu_o_residuals.csv` | step 11 | DFT and FP O chemical potential at each slab-pair crossing |
+| `data/08_csvs/static_{slab,bulk}_energy_residuals_mace_omat.csv.gz` | step 15 | per-atom slab and bulk energy residuals behind the static violin |
+| `data/11_csvs/intersection_mu_o_residuals.csv` | step 11 | DFT and FP O chemical potential at each slab-pair crossing, and the pair's slope and cleavage-energy differences |
 | `analysis/slab-depth/data/3_depth_profiles.npz`, `4_..._values.csv` | slab-depth steps 3-4 | force error and coordination vs depth |
 | `analysis/slab-depth/data/5_rmsd_by_depth.csv`, `5_slab_thickness_change.csv` | slab-depth step 5 | displacement vs depth (SI) |
 

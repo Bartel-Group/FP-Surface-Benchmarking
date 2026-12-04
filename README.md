@@ -56,12 +56,13 @@ Run the submit scripts from `scripts/` (`sbatch <script>`), each after the previ
 | 06 | `./06-run-fp-models.sh <model> <workflow> <data>` (see below) | `data/fp-evaluations/<model>/<workflow>/<data>/` |
 | 07 | `sbatch 07-sub-merge-fp-results.sh` | `data/07_merged_fp_jsons/`: DFT and FP energies and surface energies |
 | 08 | `sbatch 08-sub-extract-residual-csvs.sh` | `data/08_csvs/`: surface-energy residuals |
-| 09 | `sbatch 09-sub-plot-mace-omat-*.sh` (three scripts) | surface-energy residual figures |
+| 09 | `sbatch 09-sub-plot-mace-omat-*.sh` (two scripts) | surface-energy residual and initial-vs-final figures |
 | 10 | `sbatch 10-sub-compute-intersection-phase-diagrams.sh` | `data/10_intersection_phase_diagrams/` |
-| 11 | `sbatch 11-sub-extract-intersection-mu-o.sh` | `data/11_csvs/intersection_mu_o_residuals.csv` |
-| 12-14 | `sbatch 12-sub-*.sh`, `13-sub-*.sh`, `14-sub-*.sh` | O chemical potential residual, pressure-ratio and temperature-difference figures |
-| 15 | `sbatch 15-sub-count-dft-stats.sh` | `data/15_dft_stats/`: dataset counts |
-| 16 | `sbatch 16-sub-extract-static-energy-residuals.sh` | `data/08_csvs/static_*_energy_residuals_mace_omat.csv.gz`: per-atom slab and bulk energy residuals |
+| 11 | `sbatch 11-sub-extract-intersection-mu-o.sh` | `data/11_csvs/intersection_mu_o_residuals.csv`: mu_O at each slab-pair crossing, with the pair's slope and cleavage-energy differences |
+| 12-13 | `sbatch 12-sub-*.sh`, `13-sub-*.sh` | O chemical potential residual, pressure-ratio and temperature-difference figures |
+| 14 | `sbatch 14-sub-count-dft-stats.sh` | `data/14_dft_stats/`: dataset counts |
+| 15 | `sbatch 15-sub-extract-static-energy-residuals.sh` | `data/08_csvs/static_*_energy_residuals_mace_omat.csv.gz`: per-atom slab and bulk energy residuals |
+| 16 | `sbatch 16-sub-plot-mace-omat-bulk-slab-energy-residuals.sh` | per-atom bulk and slab energy residual figures |
 
 **Step 04 (filtering).** A slab trajectory is kept if the largest per-atom DFT force on its final frame is below
 0.05 eV/Å (the OC22 criterion). Within kept trajectories, steps are removed whose DFT surface energy has a modified
@@ -90,8 +91,28 @@ the launcher without `--launch` when the jobs finish to compile `results.json`. 
 Project again (i.e. if `dft/*/data/query.json.gz` is removed); add your own with `export MP_KEY=<your key>` before
 running `dft/launcher.py`.
 
+## Figures
+
+Each figure in the paper is made by one script; all write to `figures/` (`analysis/slab-depth/figures/` for the
+slab-depth figures). The plotting scripts only read the CSVs under `data/`, so they can be rerun on a laptop once
+those are copied over.
+
+| Figure | Script |
+|---|---|
+| `mace_omat_surface_residuals_static_broken.png`, `mace_omat_surface_residuals_from_initial_broken.png` | `scripts/09-plot-mace-omat-surface-residuals.py` |
+| `mace_omat_initial_vs_final_combined.png` | `scripts/09-plot-mace-omat-initial-vs-final-surface-energies.py` |
+| `intersection_mu_o_residuals_slope_buckets.png` | `scripts/12-plot-intersection-mu-o-residuals.py` |
+| `intersection_mu_o_pressure_temperature_combined.png`, `intersection_mu_o_thermochem_fit.png` | `scripts/13-plot-intersection-mu-o-pressure-temperature.py` |
+| `mace_omat_residuals_from_initial_bulk_slab_residuals_combined.png`, `mace_omat_static_bulk_slab_residuals_combined.png` | `scripts/16-plot-mace-omat-bulk-slab-energy-residuals.py` |
+| `force_error_and_coordination_by_depth.png` | `analysis/slab-depth/scripts/4-plot-force-error-and-coordination-by-depth.py` |
+| `thickness_change_and_rmsd_by_depth.png` | `analysis/slab-depth/scripts/6-plot-thickness-change-and-rmsd.py` |
+
+The violins of the static surface-energy residuals are drawn from a fixed-seed random subsample of 50,000 values per
+model; all other figures use every value.
+
 ## Slab depth analysis
 
 `analysis/slab-depth/` computes the FP force error and cation–O coordination versus depth below the surface
-(steps 1–4), and the displacement of the FP-relaxed atoms from the DFT-relaxed slab versus depth (step 5). It reads
+(steps 1–4), and the slab thickness change and displacement of the FP-relaxed atoms from the DFT-relaxed slab
+versus depth (steps 5–6). It reads
 `data/07_merged_fp_jsons`, `data/08_csvs` and `data/fp-evaluations`; see its README.
