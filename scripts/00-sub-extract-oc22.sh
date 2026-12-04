@@ -9,7 +9,7 @@
 #SBATCH --partition=msismall,msidmc
 
 # Step 00: unpack the OC22 trajectory tarball into data/raw/.
-# Expects data/raw/oc22_all-trajectories.tar.gz (see README). Run from scripts/: sbatch 00-sub-extract-oc22.sh
+# Expects data/raw/oc22_trajectories.tar.gz (see README). Run from scripts/: sbatch 00-sub-extract-oc22.sh
 
 SCRIPT_DIR="${SLURM_SUBMIT_DIR:-$(dirname "$(realpath "$0")")}"
 REPO_DIR=$(realpath "$SCRIPT_DIR/..")
@@ -19,4 +19,4 @@ LOG_DIR="$REPO_DIR/logs"
 mkdir -p "$LOG_DIR"
 exec > "$LOG_DIR/00_extract_oc22_${SLURM_JOB_ID}.o" 2> "$LOG_DIR/00_extract_oc22_${SLURM_JOB_ID}.e"
 
-time tar xzf "$RAW_DIR/oc22_all-trajectories.tar.gz" -C "$RAW_DIR"
+time tar xzf "$RAW_DIR/oc22_trajectories.tar.gz" -C "$RAW_DIR"

@@ -77,11 +77,10 @@ were ported and checked against the paper PNGs: pixel-identical, except
 
 ## Remaining work
 
-1. **Author:** replace SI figure 2 (MP vs recomputed bulk energies) and update the N / MAE quoted for it; change the
-   RuO2 text from mu_O^crit = -0.8 to -0.69 eV; confirm the Mochizuki et al. slab CIFs may be redistributed.
-2. **OC22 download URLs.** The README's "Input data" table has TODO placeholders for the trajectory tarball and
-   `oc22_metadata.pkl` URLs. The paper author will supply them.
-3. **Delete this file**, then review the full diff and merge `cleanup`.
+1. **Author:** replace SI figure 2 (MP vs recomputed bulk energies) and update the N / MAE quoted for it. (Done by
+   the author: RuO2 text and figure updated to mu_O^crit = -0.69 eV. Mochizuki et al. data are CC BY 4.0; credited
+   in `analysis/perovskite-reconstructions/inputs/mochizuki2023-slabs/README.md`. OC22 URLs filled in the README.)
+2. **Delete this file**, then review the full diff and merge `cleanup`.
 
 ## Data the plotting scripts read
 

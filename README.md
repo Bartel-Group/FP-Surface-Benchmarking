@@ -33,12 +33,16 @@ partition lines (and `dft/launcher.py`, `scripts/06-baseline-fp-configs.json`) f
 
 ## Input data
 
-Download into `data/raw/`:
+Download into `data/raw/` (from the OC22 section of the fairchem
+[DATASET.md](https://github.com/facebookresearch/fairchem/blob/oc22/DATASET.md)):
 
-| File | Source | md5 |
+| File | URL | md5 |
 |---|---|---|
-| `oc22_all-trajectories.tar.gz` (36 GB) | OC22 trajectories, TODO: download URL | `977b6be1cbac6864e63c4c7fbf8a3fce` |
-| `oc22_metadata.pkl` | OC22 metadata, TODO: download URL | |
+| `oc22_trajectories.tar.gz` (34 GB; 80 GB extracted) | https://dl.fbaipublicfiles.com/opencatalystproject/data/oc22/oc22_trajectories.tar.gz | `977b6be1cbac6864e63c4c7fbf8a3fce` |
+| `oc22_metadata.pkl` | https://dl.fbaipublicfiles.com/opencatalystproject/data/oc22/oc22_metadata.pkl | `13dc06c6510346d8a7f614d5b26c8ffa` |
+
+The OC22 dataset (Tran et al., ACS Catal. 13, 3066 (2023)) is licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 The DFT bulk references are included in `dft/*/data/` (gzipped): the Materials Project query, the structures that
 were calculated, and the compiled VASP results. Step 03 reads them directly, so the VASP calculations do not have to

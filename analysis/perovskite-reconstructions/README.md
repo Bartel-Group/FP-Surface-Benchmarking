@@ -26,7 +26,9 @@ python scripts/4-plot-relative-energies-static-vs-relaxed.py
 ## Inputs
 
 - `inputs/mochizuki2023-slabs/`: the DFT-relaxed reconstructed slabs of Y. Mochizuki, H.-J. Sung, T. Gake and
-  F. Oba, Chem. Mater. 35, 2047 (2023), as `<mp-id>_<formula>_<reconstruction>.cif`.
+  F. Oba, Chem. Mater. 35, 2047 (2023), https://doi.org/10.1021/acs.chemmater.2c03615, as
+  `<mp-id>_<formula>_<reconstruction>.cif`, redistributed under CC BY 4.0 (attribution and changes in that folder's
+  README).
 - `inputs/mp_bulk_structures.json.gz`: the Materials Project structure of each mp-id (the bulk reference; MACE-OMat-0
   single point, not relaxed).
 - The DFT ranking of the reconstructions, from the same paper, is `DFT_RANK` in step 3.
