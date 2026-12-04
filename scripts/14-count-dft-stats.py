@@ -29,7 +29,7 @@ DEFAULT_INPUT_DIRS = {
     "merged": os.path.join(DATA_DIR, "03_merged_dft_jsons"),
     "filtered": os.path.join(DATA_DIR, "04_filtered_dft_jsons"),
 }
-DEFAULT_OUT_DIR = os.path.join(DATA_DIR, "15_dft_stats")
+DEFAULT_OUT_DIR = os.path.join(DATA_DIR, "14_dft_stats")
 
 
 def load_json(file_path: str) -> dict:
