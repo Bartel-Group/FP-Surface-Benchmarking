@@ -52,8 +52,13 @@ were ported and checked against the paper PNGs: pixel-identical, except
 
 ## Remaining work
 
-1. **Cluster tasks** (below): rerun steps 10-12, and find the scripts that made the two shipped CSVs in
-   `analysis/dft-reference-checks/inputs/`.
+1. **Cluster tasks** (below): done 2026-12-04. A: steps 10-12 rerun on MSI (jobs 8751421-3); every check held
+   (rows and original columns identical, mu_O identity to 2e-11, step-12 log values as listed). The author still
+   copies the new `data/11_csvs/intersection_mu_o_residuals.csv` to the laptop and reruns step 12 there (the
+   cluster has no Arial, so its PNG differs and was not committed). B: both producers found and ported
+   (`analysis/dft-reference-checks/`, commits b8e9478 and f0a76e0); open points for the author: the 3 mp-ids whose
+   2025 MP energy is r2SCAN (README there), and the `/scratch.global/<user>/...` calc paths inside the shipped
+   pydmclab `results.json.gz` files (here and in `dft/`).
 2. **Environment file.** Add an `environment.yml` (or similar). Versions used for the results: mace-torch 0.3.12,
    torch 2.9.0, pymatgen 2025.5.28, ase 3.25.0, numpy 1.26.4, pandas 2.3.0, matplotlib 3.10.3, seaborn 0.13.2,
    scipy 1.15.3, ujson 5.10.0, tqdm 4.67.1, and pydmclab at commit `40d8ed1` (github.com/Bartel-Group/pydmclab).
