@@ -33,7 +33,7 @@ SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 ANALYSIS_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
 DFT_JSON = os.path.join(ANALYSIS_DIR, "inputs", "dft_results.json.gz")
 FP_JSON = os.path.join(ANALYSIS_DIR, "data", "1_illustrative_fp_results.json")
-DEFAULT_OUTPUT_DIR = os.path.join(ANALYSIS_DIR, "figures")
+DEFAULT_OUTPUT_DIR = os.path.join(ANALYSIS_DIR, "..", "..", "figures")
 OUTPUT_NAME = "RuO2-surface-energies-dft-mace-stability-lines.png"
 
 TEMPERATURE = 600              # K, for both gamma and the mu_O axis

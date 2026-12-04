@@ -92,7 +92,8 @@ lines; step 12 (the mu_O^crit violin + slope-bucket figure) reads them as four n
      medians |delta mu_O^crit| 0.4735 / 0.1781 eV and cleavage-energy error 5.683 / 9.246 meV/A^2 (these are the
      values the paper figure was made with).
 4. Report the results. The author copies the new `data/11_csvs/intersection_mu_o_residuals.csv` to the laptop
-   and checks the step-12 figure against the paper figure (it should be pixel-identical).
+   and reruns step 12: the tracked `figures/intersection_mu_o_residuals_slope_buckets.png` was made from a CSV built
+   on the laptop from the old step-11 CSV and the per-pair slope CSV, and must not change (`git status` clean).
 
 ### B. Find the producers of the two shipped DFT-check CSVs
 

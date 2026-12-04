@@ -23,7 +23,7 @@ from pydmclab.plotting.utils import get_label
 SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 ANALYSIS_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
 DEFAULT_INPUT = os.path.join(ANALYSIS_DIR, "data", "3_surface_energies.json")
-DEFAULT_OUTPUT_DIR = os.path.join(ANALYSIS_DIR, "figures")
+DEFAULT_OUTPUT_DIR = os.path.join(ANALYSIS_DIR, "..", "..", "figures")
 PANELS = (("(a)", "Static", "static"), ("(b)", "Relaxed", "relaxed"))
 # Compound order of Mochizuki et al. (2023), with the elements used for the labels
 COMPOUNDS = [

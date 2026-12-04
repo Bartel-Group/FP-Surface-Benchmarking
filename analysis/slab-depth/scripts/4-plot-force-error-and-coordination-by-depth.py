@@ -21,7 +21,7 @@ import pandas as pd
 
 SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 REPO_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
-DEFAULT_FIGURES_DIR = os.path.join(REPO_DIR, "figures")
+DEFAULT_FIGURES_DIR = os.path.join(REPO_DIR, "..", "..", "figures")   # repository figures/
 DATA = os.path.join(REPO_DIR, "data", "3_depth_profiles.npz")
 VALUES_CSV = os.path.join(REPO_DIR, "data", "4_force_error_and_coordination_by_depth_values.csv")
 MODEL_ORDER = ["mace-mp0", "mace-mpa", "mace-omat"]

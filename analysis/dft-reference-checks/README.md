@@ -1,7 +1,7 @@
 # DFT reference checks
 
 Two checks of the DFT bulk references used for the surface energies (SI figures). Both scripts run on a laptop from
-the shipped inputs and write to `figures/` in this folder.
+the shipped inputs and write to the repository's `figures/`.
 
 | Script | Figure | Input |
 |---|---|---|

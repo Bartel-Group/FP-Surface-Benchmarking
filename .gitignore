@@ -225,7 +225,6 @@ __marimo__/
 # --- FP-Surface-Benchmarking: generated data and outputs (not tracked) ---
 /data/
 /logs/
-/figures/
 dft/*/calcs/
 dft/*/scripts/*
 !dft/*/scripts/.gitkeep
@@ -235,5 +234,4 @@ dft/_log_launcher_*
 
 # analysis outputs
 analysis/*/data/
-analysis/*/figures/
 analysis/*/calcs/

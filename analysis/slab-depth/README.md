@@ -38,7 +38,7 @@ Step 1 skips compositions whose output already exists (so failed tasks can simpl
 Only steps 1–2 read the shared inputs; `data/` then holds everything else needed, so steps 3–4 can be rerun
 (and checked) from this folder alone (~170 MB).
 
-Requires numpy, pandas, pymatgen, ase and matplotlib. Logs go to `calcs/`; outputs to `data/` and `figures/` in this folder.
+Requires numpy, pandas, pymatgen, ase and matplotlib. Logs go to `calcs/`; data outputs to `data/` in this folder, figures to the repository's `figures/`.
 
 ## Steps
 

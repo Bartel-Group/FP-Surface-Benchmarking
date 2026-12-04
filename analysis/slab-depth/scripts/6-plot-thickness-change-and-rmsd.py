@@ -20,7 +20,7 @@ import pandas as pd
 
 SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 REPO_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
-DEFAULT_FIGURES_DIR = os.path.join(REPO_DIR, "figures")
+DEFAULT_FIGURES_DIR = os.path.join(REPO_DIR, "..", "..", "figures")   # repository figures/
 THICKNESS_CSV = os.path.join(REPO_DIR, "data", "5_slab_thickness_change.csv")
 RMSD_CSV = os.path.join(REPO_DIR, "data", "5_rmsd_by_depth.csv")
 MODEL_ORDER = ["mace-mp0", "mace-mpa", "mace-omat"]

@@ -17,7 +17,8 @@ analysis/slab-depth/      force error, coordination and displacement vs depth be
 analysis/ruo2-surface-phase-diagram/, analysis/perovskite-reconstructions/, analysis/dft-reference-checks/
                           the RuO2(110) example, the perovskite reconstruction rankings and the DFT reference checks
 data/                     all inputs and outputs (created by the pipeline; not tracked)
-figures/, logs/           figures and job logs (not tracked)
+figures/                  every paper figure, from the scripts below (tracked)
+logs/                     job logs (not tracked)
 ```
 
 ## Requirements
@@ -96,9 +97,9 @@ running `dft/launcher.py`.
 
 ## Figures
 
-Each figure in the paper is made by one script; the pipeline scripts write to `figures/`, the `analysis/` scripts to
-the `figures/` folder of their analysis. The plotting scripts only read the CSVs under `data/`, so they can be rerun on a laptop once
-those are copied over.
+Each figure in the paper is made by one script, and all of them write to `figures/` at the top of the repository,
+where the paper figures (and the single panels the combined figures are assembled from) are tracked. The plotting
+scripts only read the CSVs under `data/`, so they can be rerun on a laptop once those are copied over.
 
 | Figure | Script |
 |---|---|

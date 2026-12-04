@@ -25,7 +25,7 @@ from matplotlib.lines import Line2D
 SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 ANALYSIS_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
 DEFAULT_CSV = os.path.join(ANALYSIS_DIR, "inputs", "reoriented_vs_standard_bulk.csv.gz")
-DEFAULT_FIGURES_DIR = os.path.join(ANALYSIS_DIR, "figures")
+DEFAULT_FIGURES_DIR = os.path.join(ANALYSIS_DIR, "..", "..", "figures")
 KPOINT_SETTING = "Line density (30)"
 PLOT_PURPLE = plt.cm.plasma(0.15)
 PARITY_FONT_SCALE = 1.1
