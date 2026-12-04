@@ -3,7 +3,9 @@
 This script reads computed intersection phase diagrams for each FP model and extracts
 the residuals between DFT and FP predictions for oxygen chemical potential (mu_o).
 
-Output: CSV file with columns: model, pair_id, composition, mpid, dft_mu_o_ev, fp_mu_o_ev, residual_mu_o_ev
+Output: CSV file with columns: model, pair_id, composition, mpid, dft_mu_o_ev, fp_mu_o_ev, residual_mu_o_ev,
+and the pair's line differences (slab_1 - slab_2, see step 10) used to bin pairs by slope difference in step 12:
+dft_/fp_slope_difference_o_per_a2 and dft_/fp_relative_cleavage_energy_difference_ev_per_a2.
 """
 import argparse
 import functools
@@ -30,6 +32,12 @@ INPUT_DIR = os.path.join(DATA_DIR, "10_intersection_phase_diagrams")
 OUTPUT_DIR = os.path.join(DATA_DIR, "11_csvs")
 
 DEFAULT_MODELS = ["mace-omat", "mace-mpa", "mace-mp0"]
+LINE_DIFFERENCE_COLUMNS = [
+    "dft_slope_difference_o_per_a2",
+    "fp_slope_difference_o_per_a2",
+    "dft_relative_cleavage_energy_difference_ev_per_a2",
+    "fp_relative_cleavage_energy_difference_ev_per_a2",
+]
 
 # Global context for worker processes
 GLOBAL_CONTEXT: Dict[str, Any] = {}
@@ -89,6 +97,7 @@ def extract_residuals_from_file(file_path: str, model: str) -> List[Dict[str, An
                     "dft_mu_o_ev": float(dft_mu),
                     "fp_mu_o_ev": float(fp_mu),
                     "residual_mu_o_ev": float(residual),
+                    **{column: float(pair[column]) for column in LINE_DIFFERENCE_COLUMNS},
                 })
     
     return residuals
@@ -218,10 +227,9 @@ def main() -> None:
                 error_count += 1
                 tqdm.write(f"Error processing {model}/{os.path.basename(file_path)}: {err}")
 
-    if error_count > 0:
-        print(f"\nCompleted with {error_count} errors.")
-    else:
-        print("\nAll files processed successfully.")
+    if error_count:
+        raise RuntimeError(f"{error_count} (model, file) pairs failed; see the errors above")
+    print("\nAll files processed successfully.")
 
     build_csvs(residuals_by_model, args.output_dir)
 

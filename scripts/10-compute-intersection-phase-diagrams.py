@@ -189,6 +189,22 @@ def filter_slabs_by_lowest_energy_per_slope(slabs: List[Dict[str, Any]]) -> List
     return filtered_slabs
 
 
+def line_differences(left: Dict[str, Any], right: Dict[str, Any]) -> Dict[str, float]:
+    """Slope and intercept differences (slab_1 - slab_2) of a pair's surface-energy lines, DFT and FP.
+
+    The lines cross at mu_O = -(intercept difference) / (slope difference); the slope difference is the
+    difference in excess surface O density (O/A^2), the intercept difference the relative cleavage energy (eV/A^2).
+    """
+    return {
+        f"{source}_{name}": left[source][key] - right[source][key]
+        for source in ("dft", "fp")
+        for name, key in (
+            ("slope_difference_o_per_a2", SLOPE_KEY),
+            ("relative_cleavage_energy_difference_ev_per_a2", INTERCEPT_KEY),
+        )
+    }
+
+
 def build_pair_records(slabs: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], Dict[str, int]]:
     pair_records: List[Dict[str, Any]] = []
     stats = {"pairs_total": 0, "pairs_parallel": 0, "pairs_valid": 0, "slabs_before_filter": len(slabs)}
@@ -216,6 +232,7 @@ def build_pair_records(slabs: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]
                         "fp_mu_o_ev": fp_mu,
                         "residual_mu_o_ev": None,
                         "parallel_warning": True,
+                        **line_differences(left, right),
                     }
                 )
                 continue
@@ -230,6 +247,7 @@ def build_pair_records(slabs: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]
                     "fp_mu_o_ev": fp_mu,
                     "residual_mu_o_ev": fp_mu - dft_mu,
                     "parallel_warning": False,
+                    **line_differences(left, right),
                 }
             )
 
@@ -360,10 +378,9 @@ def main() -> None:
                 error_count += 1
                 tqdm.write(f"Error processing {os.path.basename(file_path)} ({model}): {err}")
 
-    if error_count == 0:
-        print("\nAll files processed successfully.")
-    else:
-        print(f"\nCompleted with {error_count} errors.")
+    if error_count:
+        raise RuntimeError(f"{error_count} (file, model) pairs failed; see the errors above")
+    print("\nAll files processed successfully.")
 
 
 if __name__ == "__main__":
