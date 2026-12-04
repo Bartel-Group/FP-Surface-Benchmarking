@@ -14,6 +14,8 @@ scripts/                  pipeline steps 00-16 (Python scripts and their SLURM s
 dft/                      DFT bulk reference calculations (VASP via pydmclab) and their shipped results
 forward-pass-workflow/    batched SLURM evaluation of the MACE models (used by step 06)
 analysis/slab-depth/      force error, coordination and displacement vs depth below the surface
+analysis/ruo2-surface-phase-diagram/, analysis/perovskite-reconstructions/, analysis/dft-reference-checks/
+                          the RuO2(110) example, the perovskite reconstruction rankings and the DFT reference checks
 data/                     all inputs and outputs (created by the pipeline; not tracked)
 figures/, logs/           figures and job logs (not tracked)
 ```
@@ -22,7 +24,8 @@ figures/, logs/           figures and job logs (not tracked)
 
 Python 3 with [pydmclab](https://github.com/Bartel-Group/pydmclab) (commit `40d8ed1`), mace-torch, pymatgen, ase,
 numpy, pandas, scipy, matplotlib, seaborn, ujson and tqdm. The results were produced with mace-torch 0.3.12,
-torch 2.9.0, pymatgen 2025.5.28, ase 3.25.0, numpy 1.26.4 and pandas 2.3.0.
+torch 2.9.0, pymatgen 2025.5.28, ase 3.25.0, numpy 1.26.4 and pandas 2.3.0 (pydmclab `40d8ed1` does not run with
+mace-torch 0.3.13).
 
 The submit scripts are written for the Minnesota Supercomputing Institute; change the `#SBATCH` account and
 partition lines (and `dft/launcher.py`, `scripts/06-baseline-fp-configs.json`) for another cluster.
@@ -93,8 +96,8 @@ running `dft/launcher.py`.
 
 ## Figures
 
-Each figure in the paper is made by one script; all write to `figures/` (`analysis/slab-depth/figures/` for the
-slab-depth figures). The plotting scripts only read the CSVs under `data/`, so they can be rerun on a laptop once
+Each figure in the paper is made by one script; the pipeline scripts write to `figures/`, the `analysis/` scripts to
+the `figures/` folder of their analysis. The plotting scripts only read the CSVs under `data/`, so they can be rerun on a laptop once
 those are copied over.
 
 | Figure | Script |
@@ -106,6 +109,10 @@ those are copied over.
 | `mace_omat_residuals_from_initial_bulk_slab_residuals_combined.png`, `mace_omat_static_bulk_slab_residuals_combined.png` | `scripts/16-plot-mace-omat-bulk-slab-energy-residuals.py` |
 | `force_error_and_coordination_by_depth.png` | `analysis/slab-depth/scripts/4-plot-force-error-and-coordination-by-depth.py` |
 | `thickness_change_and_rmsd_by_depth.png` | `analysis/slab-depth/scripts/6-plot-thickness-change-and-rmsd.py` |
+| `RuO2-surface-energies-dft-mace-stability-lines.png` | `analysis/ruo2-surface-phase-diagram/scripts/2-plot-surface-phase-diagram.py` |
+| `relative_energies_static_vs_relaxed.png` | `analysis/perovskite-reconstructions/scripts/4-plot-relative-energies-static-vs-relaxed.py` |
+| `bulk_energies_comparison_combined.png` | `analysis/dft-reference-checks/scripts/plot-mp-vs-recomputed-bulk-energies.py` |
+| `bulk_energy_comparison_combined.png`, `surface_energy_comparison_combined.png` | `analysis/dft-reference-checks/scripts/plot-reoriented-vs-standard-bulk.py` |
 
 The violins of the static surface-energy residuals are drawn from a fixed-seed random subsample of 50,000 values per
 model; all other figures use every value.
@@ -116,3 +123,13 @@ model; all other figures use every value.
 (steps 1–4), and the slab thickness change and displacement of the FP-relaxed atoms from the DFT-relaxed slab
 versus depth (steps 5–6). It reads
 `data/07_merged_fp_jsons`, `data/08_csvs` and `data/fp-evaluations`; see its README.
+
+## Other analyses
+
+Each runs on a laptop from the inputs shipped in its folder; see its README.
+
+- `analysis/ruo2-surface-phase-diagram/`: RuO2(110) surface phase diagram from DFT slab energies (main-text figure 1).
+- `analysis/perovskite-reconstructions/`: MACE-OMat-0 ranking of stoichiometric perovskite (001) reconstructions
+  against DFT, static and relaxed (main-text figure 8).
+- `analysis/dft-reference-checks/`: recomputed vs Materials Project bulk energies, and reoriented vs standard bulk
+  cells (SI).

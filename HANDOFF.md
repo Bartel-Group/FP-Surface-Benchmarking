@@ -23,7 +23,8 @@ not a git repo, no backups, never modify it). Branch `cleanup` holds the work, o
 of a first commit that copied the original scripts unchanged, so `git diff 1a74e69 HEAD -- <file>` shows every
 change made to a script.
 
-Done on the cluster:
+Done on the cluster (step numbers as they were then; the laptop work below merged steps 13-14 and renumbered
+15-16 to 14-15):
 
 - Steps 00-16, `dft/`, `forward-pass-workflow/` and `analysis/slab-depth/` cleaned: repo-relative paths,
   Method A and rerun code removed, dead code removed, non-MACE model support removed, silent error handling made
@@ -36,26 +37,79 @@ Done on the cluster:
   runs. The step 09 and 12-14 figures are pixel-identical to the originals, except the static surface-energy
   violin, which used an unseeded random subsample and is now seeded.
 
+## Done on the laptop (2026-12-04)
+
+Every paper figure (main text and SI) now has one script in this repo; README "Figures" lists them. The laptop
+versions of the plotting scripts (`surface-benchmarking-paper/`, `mbe-WF-tuning/dev/`,
+`ml-surface-science/FP-surface-benchmarking/`, `ml-surface-science/relative-energy-trends/reprod-mochizuki2023/`)
+were ported and checked against the paper PNGs: pixel-identical, except
+
+- the static surface-residual violin, whose random subsample is now seeded (violin outlines only, 0.26 % of pixels);
+- the RuO2(110) figure (main-text Fig. 1), deliberately changed: it plotted gamma computed at 600 K against a
+  mu_O / p_O2 axis computed at 700 K. Both are now at 600 K, which moves the O^cus/O^bridge crossing from -0.82 to
+  -0.69 eV (the author will update the text, which says -0.8 eV). Drawn the old way, the ported script reproduces
+  the paper figure exactly.
+
 ## Remaining work
 
-1. **Merge the locally plotted figures: done for `surface-benchmarking-paper/` (2026-12-04).** The ten paper
-   figures made there now each have one script in this repo (README "Figures" table). Every one was checked on
-   the laptop copies of the CSVs: pixel-identical to the paper PNG, except the static surface-residual violin,
-   whose subsample is now seeded (only the violin outlines change, 0.26 % of pixels). Still to do:
-   - **Rerun steps 10 and 11 on the cluster.** The slope-bucket panels of step 12 read four new columns of
-     `intersection_mu_o_residuals.csv` (pair slope and cleavage-energy differences), replacing the laptop-only
-     `intersection_mu_o_debug_pairs.csv`. To check the rerun, compare the MACE-OMat-0 rows with
-     `surface-benchmarking-paper/figure-plotting/intersection_mu_o_error_vs_slope.csv` (same 18,443 pairs; |slope
-     difference| and |dft - fp relative cleavage-energy difference| should match), then rerun step 12 and compare
-     with the paper figure.
-   - Paper figures made in other repositories (SI): not yet collected.
-   - Step 08 still writes `per_model_residuals_{initial,final}_static.csv`, which no paper figure reads any more.
+1. **Cluster tasks** (below): rerun steps 10-12, and find the scripts that made the two shipped CSVs in
+   `analysis/dft-reference-checks/inputs/`.
 2. **Environment file.** Add an `environment.yml` (or similar). Versions used for the results: mace-torch 0.3.12,
    torch 2.9.0, pymatgen 2025.5.28, ase 3.25.0, numpy 1.26.4, pandas 2.3.0, matplotlib 3.10.3, seaborn 0.13.2,
    scipy 1.15.3, ujson 5.10.0, tqdm 4.67.1, and pydmclab at commit `40d8ed1` (github.com/Bartel-Group/pydmclab).
+   mace-torch must be 0.3.12: with 0.3.13, pydmclab `40d8ed1` fails in `config_from_atoms` (unexpected
+   `charges_key`). scikit-learn is no longer needed.
 3. **OC22 download URLs.** The README's "Input data" table has TODO placeholders for the trajectory tarball and
    `oc22_metadata.pkl` URLs. The paper author will supply them.
 4. **Delete this file**, then review the full diff and merge `cleanup`.
+
+## Cluster tasks (for the agent on MSI)
+
+Work in a clone of this repo on branch `cleanup` (`git pull` first). Never modify `FP-benchmarking-concise/`
+(`/projects/standard/cbartel/shared/projects/ocp/`); read from it only. Commit and push results to `cleanup`; data
+outputs stay untracked under `data/`.
+
+### A. Rerun steps 10, 11 and 12
+
+Steps 10 and 11 now also record, for every slab pair, the slope and intercept differences of its two surface-energy
+lines; step 12 (the mu_O^crit violin + slope-bucket figure) reads them as four new columns of
+`data/11_csvs/intersection_mu_o_residuals.csv` (`dft_/fp_slope_difference_o_per_a2`,
+`dft_/fp_relative_cleavage_energy_difference_ev_per_a2`). The code was tested on the laptop only.
+
+1. Step 10 reads `data/07_merged_fp_jsons/`. If that does not exist in the clone, link the existing merged JSONs
+   (read-only use): `ln -s <ocp>/FP-benchmarking-concise/data/7_merged_fp_jsons data/07_merged_fp_jsons`.
+2. From `scripts/`: `j=$(sbatch --parsable 10-sub-compute-intersection-phase-diagrams.sh)`, then
+   `j=$(sbatch --parsable --dependency=afterok:$j 11-sub-extract-intersection-mu-o.sh)`, then
+   `sbatch --dependency=afterok:$j 12-sub-plot-intersection-mu-o-residuals.sh`. Steps 10 and 11 now stop on any
+   worker error; check `logs/`.
+3. Checks, all of which must hold:
+   - The original seven columns of the new `data/11_csvs/intersection_mu_o_residuals.csv` equal
+     `FP-benchmarking-concise/data/11_csvs/intersection_mu_o_residuals.csv` (same rows; sort both by
+     model, composition, mpid, pair_id): 18,443 mace-omat, 18,522 mace-mpa and 18,487 mace-mp0 rows.
+   - On every row, `dft_mu_o_ev == -dft_relative_cleavage_energy_difference_ev_per_a2 /
+     dft_slope_difference_o_per_a2` and the same for `fp_` (to ~1e-9).
+   - The step-12 log reports 18,386 common pairs, 9,291 pairs with |delta Gamma_O| <= 0.028 and 9,095 above, and
+     medians |delta mu_O^crit| 0.4735 / 0.1781 eV and cleavage-energy error 5.683 / 9.246 meV/A^2 (these are the
+     values the paper figure was made with).
+4. Report the results. The author copies the new `data/11_csvs/intersection_mu_o_residuals.csv` to the laptop
+   and checks the step-12 figure against the paper figure (it should be pixel-identical).
+
+### B. Find the producers of the two shipped DFT-check CSVs
+
+`analysis/dft-reference-checks/inputs/` ships two CSVs whose producing scripts are not on the laptop (see that
+folder's README). Search the cluster project directories (e.g. `grep -rl` in `/projects/standard/cbartel/shared/
+projects/ocp/` and the author's home and scratch) for the column names and file names:
+
+- `mp_vs_recomputed_bulk_energies.csv.gz` was `bulk_energies_comparison.csv` with columns `composition, mpid,
+  queried_e_per_at, recomputed_e_per_at` (3,239 converged bulks; the queried values are Materials Project GGA(+U)
+  energies, which for ~1,600 mp-ids are not the entries in `dft/*/data/query.json.gz`).
+- `reoriented_vs_standard_bulk.csv.gz` was `surface_energy_comparison_paired.csv` (and `..._clean.csv`) with
+  columns `E_bulk_reoriented, E_bulk_standard, surf_energy_reoriented, surf_energy_standard, kpoint_setting,
+  u_setting` (8 compounds; VASP runs of reoriented and standard bulk cells, two k-point settings).
+
+For each, add the producing script (and the VASP launch/collect scripts and compiled results of the reoriented-cell
+calculations, gzipped, if they exist) under `analysis/dft-reference-checks/`, cleaned to repo paths and `MP_KEY`,
+check that it reproduces the shipped CSV, and replace the TODOs in that README. If nothing is found, report that.
 
 ## Data the plotting scripts read
 
@@ -71,6 +125,8 @@ These are produced on the cluster and are not in git; copy them to the same path
 | `data/11_csvs/intersection_mu_o_residuals.csv` | step 11 | DFT and FP O chemical potential at each slab-pair crossing, and the pair's slope and cleavage-energy differences |
 | `analysis/slab-depth/data/3_depth_profiles.npz`, `4_..._values.csv` | slab-depth steps 3-4 | force error and coordination vs depth |
 | `analysis/slab-depth/data/5_rmsd_by_depth.csv`, `5_slab_thickness_change.csv` | slab-depth step 5 | displacement vs depth (SI) |
+
+The RuO2, perovskite and DFT-check analyses under `analysis/` run from their tracked `inputs/` on a laptop.
 
 On the cluster these currently exist under the old layout in `FP-benchmarking-concise/` (`data/8_csvs/`,
 `data/11_csvs/`, `fp-slab-forces-concise/data/`). They were made by the original scripts, whose outputs the
