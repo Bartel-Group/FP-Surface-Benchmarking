@@ -50,77 +50,43 @@ were ported and checked against the paper PNGs: pixel-identical, except
   -0.69 eV (the author will update the text, which says -0.8 eV). Drawn the old way, the ported script reproduces
   the paper figure exactly.
 
-## Remaining work
+## Done on the cluster (2026-12-04)
 
-1. **Cluster tasks** (below): done 2026-12-04. A: steps 10-12 rerun on MSI (jobs 8751421-3); every check held
-   (rows and original columns identical, mu_O identity to 2e-11, step-12 log values as listed). B: both producers
-   found and ported (`analysis/dft-reference-checks/`). The scratch calc paths inside the shipped pydmclab
-   `results.json.gz` files stay (author's decision).
-   **Laptop follow-ups** (the cluster has no Arial, so figures are rendered on the laptop):
-   - `data/11_csvs/intersection_mu_o_residuals.csv` is committed (force-added; `data/` is otherwise untracked) so it
-     arrives with `git pull`. Rerun step 12: `figures/intersection_mu_o_residuals_slope_buckets.png` must not change.
-     Then `git rm --cached` the CSV before release.
-   - The MP vs recomputed bulk energy table now leaves out the 3 bulks whose Materials Project energy was r2SCAN
-     only (3,236 points; MAE 0.037, RMSE 0.050 eV/atom, was 0.041 / 0.133). Rerun
-     `analysis/dft-reference-checks/scripts/plot-mp-vs-recomputed-bulk-energies.py` and commit the new
-     `figures/bulk_energies_comparison_*.png`; the author updates the SI figure and any N / MAE quoted in the text.
-2. **Environment file.** Add an `environment.yml` (or similar). Versions used for the results: mace-torch 0.3.12,
+- **Steps 10-12 rerun** (MSI jobs 8751421-3). Every check held: the original seven columns of
+  `data/11_csvs/intersection_mu_o_residuals.csv` equal the original CSV (18,443 mace-omat, 18,522 mace-mpa,
+  18,487 mace-mp0 rows); `mu_O = -cleavage_diff / slope_diff` on every row to 2e-11; the step-12 log reports 18,386
+  pairs, 9,291 / 9,095, medians 0.4735 / 0.1781 eV and 5.683 / 9.246 meV/A^2. The cluster has no Arial, so its
+  step-12 PNG was not committed.
+- **DFT-check CSV producers found and ported** (`analysis/dft-reference-checks/`, see its README):
+  `build-mp-vs-recomputed-bulk-energies.py` (queried MP energies shipped as `inputs/mp_queried_bulk_energies.csv.gz`;
+  `--requery` compares with today's MP) and `build-reoriented-vs-standard-bulk.py` with the eight VASP sets in
+  `reoriented-bulks/`. Both reproduce the shipped tables.
+- **Three r2SCAN-only bulks dropped** from the MP vs recomputed table: Nb13AgO33 (mp-1210284), KTi4O8 (mp-1211178),
+  KV3O7 (mp-1211528). Their 2025 MP energy was r2SCAN, not comparable with our GGA(+U) energies. The shipped table
+  is the old one without those three lines: 3,236 points, MAE 0.037 / RMSE 0.050 eV/atom (was 3,239, 0.041 / 0.133).
+- The `/scratch.global/<user>/...` calc paths inside the shipped pydmclab `results.json.gz` files stay (author's
+  decision).
+
+## Remaining work (laptop)
+
+1. **Step 12 check.** `data/11_csvs/intersection_mu_o_residuals.csv` is committed (force-added; `data/` is
+   otherwise untracked). After `git pull`, run `python scripts/12-plot-intersection-mu-o-residuals.py`; the log must
+   show the values above and `figures/intersection_mu_o_residuals_slope_buckets.png` must not change
+   (`git status` clean). Then `git rm --cached data/11_csvs/intersection_mu_o_residuals.csv` and commit (the file
+   stays on disk).
+2. **MP vs recomputed bulk energy figure.** Run
+   `python analysis/dft-reference-checks/scripts/plot-mp-vs-recomputed-bulk-energies.py`. It should report 3,236 pairs,
+   MAE 0.0374, RMSE 0.0503, mean error 0.0241, R^2 0.9988. Commit the new `figures/bulk_energies_comparison_*.png`.
+   The author replaces the SI figure and updates any N or MAE quoted in the text.
+3. **Environment file.** Add an `environment.yml` (or similar). Versions used for the results: mace-torch 0.3.12,
    torch 2.9.0, pymatgen 2025.5.28, ase 3.25.0, numpy 1.26.4, pandas 2.3.0, matplotlib 3.10.3, seaborn 0.13.2,
    scipy 1.15.3, ujson 5.10.0, tqdm 4.67.1, and pydmclab at commit `40d8ed1` (github.com/Bartel-Group/pydmclab).
    mace-torch must be 0.3.12: with 0.3.13, pydmclab `40d8ed1` fails in `config_from_atoms` (unexpected
-   `charges_key`). scikit-learn is no longer needed.
-3. **OC22 download URLs.** The README's "Input data" table has TODO placeholders for the trajectory tarball and
+   `charges_key`). scikit-learn is no longer needed. `requests` is needed for `--requery` in
+   `build-mp-vs-recomputed-bulk-energies.py`.
+4. **OC22 download URLs.** The README's "Input data" table has TODO placeholders for the trajectory tarball and
    `oc22_metadata.pkl` URLs. The paper author will supply them.
-4. **Delete this file**, then review the full diff and merge `cleanup`.
-
-## Cluster tasks (for the agent on MSI)
-
-Work in a clone of this repo on branch `cleanup` (`git pull` first). Never modify `FP-benchmarking-concise/`
-(`/projects/standard/cbartel/shared/projects/ocp/`); read from it only. Commit and push results to `cleanup`; data
-outputs stay untracked under `data/`.
-
-### A. Rerun steps 10, 11 and 12
-
-Steps 10 and 11 now also record, for every slab pair, the slope and intercept differences of its two surface-energy
-lines; step 12 (the mu_O^crit violin + slope-bucket figure) reads them as four new columns of
-`data/11_csvs/intersection_mu_o_residuals.csv` (`dft_/fp_slope_difference_o_per_a2`,
-`dft_/fp_relative_cleavage_energy_difference_ev_per_a2`). The code was tested on the laptop only.
-
-1. Step 10 reads `data/07_merged_fp_jsons/`. If that does not exist in the clone, link the existing merged JSONs
-   (read-only use): `ln -s <ocp>/FP-benchmarking-concise/data/7_merged_fp_jsons data/07_merged_fp_jsons`.
-2. From `scripts/`: `j=$(sbatch --parsable 10-sub-compute-intersection-phase-diagrams.sh)`, then
-   `j=$(sbatch --parsable --dependency=afterok:$j 11-sub-extract-intersection-mu-o.sh)`, then
-   `sbatch --dependency=afterok:$j 12-sub-plot-intersection-mu-o-residuals.sh`. Steps 10 and 11 now stop on any
-   worker error; check `logs/`.
-3. Checks, all of which must hold:
-   - The original seven columns of the new `data/11_csvs/intersection_mu_o_residuals.csv` equal
-     `FP-benchmarking-concise/data/11_csvs/intersection_mu_o_residuals.csv` (same rows; sort both by
-     model, composition, mpid, pair_id): 18,443 mace-omat, 18,522 mace-mpa and 18,487 mace-mp0 rows.
-   - On every row, `dft_mu_o_ev == -dft_relative_cleavage_energy_difference_ev_per_a2 /
-     dft_slope_difference_o_per_a2` and the same for `fp_` (to ~1e-9).
-   - The step-12 log reports 18,386 common pairs, 9,291 pairs with |delta Gamma_O| <= 0.028 and 9,095 above, and
-     medians |delta mu_O^crit| 0.4735 / 0.1781 eV and cleavage-energy error 5.683 / 9.246 meV/A^2 (these are the
-     values the paper figure was made with).
-4. Report the results. The author copies the new `data/11_csvs/intersection_mu_o_residuals.csv` to the laptop
-   and reruns step 12: the tracked `figures/intersection_mu_o_residuals_slope_buckets.png` was made from a CSV built
-   on the laptop from the old step-11 CSV and the per-pair slope CSV, and must not change (`git status` clean).
-
-### B. Find the producers of the two shipped DFT-check CSVs
-
-`analysis/dft-reference-checks/inputs/` ships two CSVs whose producing scripts are not on the laptop (see that
-folder's README). Search the cluster project directories (e.g. `grep -rl` in `/projects/standard/cbartel/shared/
-projects/ocp/` and the author's home and scratch) for the column names and file names:
-
-- `mp_vs_recomputed_bulk_energies.csv.gz` was `bulk_energies_comparison.csv` with columns `composition, mpid,
-  queried_e_per_at, recomputed_e_per_at` (3,239 converged bulks; the queried values are Materials Project GGA(+U)
-  energies, which for ~1,600 mp-ids are not the entries in `dft/*/data/query.json.gz`).
-- `reoriented_vs_standard_bulk.csv.gz` was `surface_energy_comparison_paired.csv` (and `..._clean.csv`) with
-  columns `E_bulk_reoriented, E_bulk_standard, surf_energy_reoriented, surf_energy_standard, kpoint_setting,
-  u_setting` (8 compounds; VASP runs of reoriented and standard bulk cells, two k-point settings).
-
-For each, add the producing script (and the VASP launch/collect scripts and compiled results of the reoriented-cell
-calculations, gzipped, if they exist) under `analysis/dft-reference-checks/`, cleaned to repo paths and `MP_KEY`,
-check that it reproduces the shipped CSV, and replace the TODOs in that README. If nothing is found, report that.
+5. **Delete this file**, then review the full diff and merge `cleanup`.
 
 ## Data the plotting scripts read
 
