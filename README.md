@@ -23,10 +23,10 @@ logs/                     job logs (not tracked)
 
 ## Requirements
 
-Python 3 with [pydmclab](https://github.com/Bartel-Group/pydmclab) (commit `40d8ed1`), mace-torch, pymatgen, ase,
-numpy, pandas, scipy, matplotlib, seaborn, ujson and tqdm. The results were produced with mace-torch 0.3.12,
-torch 2.9.0, pymatgen 2025.5.28, ase 3.25.0, numpy 1.26.4 and pandas 2.3.0 (pydmclab `40d8ed1` does not run with
-mace-torch 0.3.13).
+`conda env create -f environment.yml` creates the environment used for the results: Python 3.10, mace-torch 0.3.12,
+torch 2.9.0, pymatgen 2025.5.28, ase 3.25.0, numpy 1.26.4, pandas 2.3.0, matplotlib 3.10.3, seaborn 0.13.2 and
+[pydmclab](https://github.com/Bartel-Group/pydmclab) at commit `40d8ed1` (which does not run with mace-torch
+0.3.13). The figures use the Arial font.
 
 The submit scripts are written for the Minnesota Supercomputing Institute; change the `#SBATCH` account and
 partition lines (and `dft/launcher.py`, `scripts/06-baseline-fp-configs.json`) for another cluster.

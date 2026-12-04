@@ -67,26 +67,21 @@ were ported and checked against the paper PNGs: pixel-identical, except
 - The `/scratch.global/<user>/...` calc paths inside the shipped pydmclab `results.json.gz` files stay (author's
   decision).
 
-## Remaining work (laptop)
+## Done on the laptop after the cluster work (2026-12-04)
 
-1. **Step 12 check.** `data/11_csvs/intersection_mu_o_residuals.csv` is committed (force-added; `data/` is
-   otherwise untracked). After `git pull`, run `python scripts/12-plot-intersection-mu-o-residuals.py`; the log must
-   show the values above and `figures/intersection_mu_o_residuals_slope_buckets.png` must not change
-   (`git status` clean). Then `git rm --cached data/11_csvs/intersection_mu_o_residuals.csv` and commit (the file
-   stays on disk).
-2. **MP vs recomputed bulk energy figure.** Run
-   `python analysis/dft-reference-checks/scripts/plot-mp-vs-recomputed-bulk-energies.py`. It should report 3,236 pairs,
-   MAE 0.0374, RMSE 0.0503, mean error 0.0241, R^2 0.9988. Commit the new `figures/bulk_energies_comparison_*.png`.
-   The author replaces the SI figure and updates any N or MAE quoted in the text.
-3. **Environment file.** Add an `environment.yml` (or similar). Versions used for the results: mace-torch 0.3.12,
-   torch 2.9.0, pymatgen 2025.5.28, ase 3.25.0, numpy 1.26.4, pandas 2.3.0, matplotlib 3.10.3, seaborn 0.13.2,
-   scipy 1.15.3, ujson 5.10.0, tqdm 4.67.1, and pydmclab at commit `40d8ed1` (github.com/Bartel-Group/pydmclab).
-   mace-torch must be 0.3.12: with 0.3.13, pydmclab `40d8ed1` fails in `config_from_atoms` (unexpected
-   `charges_key`). scikit-learn is no longer needed. `requests` is needed for `--requery` in
-   `build-mp-vs-recomputed-bulk-energies.py`.
-4. **OC22 download URLs.** The README's "Input data" table has TODO placeholders for the trajectory tarball and
+- Step 12 rerun on the cluster's step-11 CSV: same pair counts and medians, step-12 and step-13 figures unchanged;
+  the CSV is no longer tracked.
+- MP vs recomputed bulk energy figure regenerated (3,236 pairs, MAE 0.0374, RMSE 0.0503, mean error 0.0241,
+  R^2 0.9988 eV/atom); both DFT-check table builders reproduce their shipped inputs on the laptop.
+- `environment.yml` added; conda (conda-forge) and pip parts both resolve to the pinned versions (dry run).
+
+## Remaining work
+
+1. **Author:** replace SI figure 2 (MP vs recomputed bulk energies) and update the N / MAE quoted for it; change the
+   RuO2 text from mu_O^crit = -0.8 to -0.69 eV; confirm the Mochizuki et al. slab CIFs may be redistributed.
+2. **OC22 download URLs.** The README's "Input data" table has TODO placeholders for the trajectory tarball and
    `oc22_metadata.pkl` URLs. The paper author will supply them.
-5. **Delete this file**, then review the full diff and merge `cleanup`.
+3. **Delete this file**, then review the full diff and merge `cleanup`.
 
 ## Data the plotting scripts read
 

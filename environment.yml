@@ -1,0 +1,25 @@
+# Environment used for the paper's results (conda env create -f environment.yml).
+# mace-torch must be 0.3.12: pydmclab 40d8ed1 fails with 0.3.13 (config_from_atoms: unexpected charges_key).
+# The figures use the Arial font, which must be installed on the system for pixel-identical output.
+name: fp-surface-benchmarking
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.10
+  - numpy=1.26.4
+  - pandas=2.3.0
+  - scipy=1.15.3
+  - matplotlib=3.10.3
+  - seaborn=0.13.2
+  - ujson=5.10.0
+  - tqdm=4.67.1
+  - psutil
+  - requests        # only for build-mp-vs-recomputed-bulk-energies.py --requery
+  - pip
+  - pip:
+      - torch==2.9.0
+      - mace-torch==0.3.12
+      - pymatgen==2025.5.28
+      - ase==3.25.0
+      - git+https://github.com/Bartel-Group/pydmclab.git@40d8ed1
