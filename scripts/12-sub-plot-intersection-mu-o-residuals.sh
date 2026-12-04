@@ -8,7 +8,7 @@
 #SBATCH --job-name=12-plot-mu-o
 #SBATCH --partition=msismall,msidmc
 
-# Step 12: intersection mu_O residual violins (figures/).
+# Step 12: mu_O^crit residual violins and slope-bucket histograms (figures/).
 
 SCRIPT_DIR="${SLURM_SUBMIT_DIR:-$(dirname "$(realpath "$0")")}"
 LOG_DIR=$(realpath -m "$SCRIPT_DIR/../logs")
