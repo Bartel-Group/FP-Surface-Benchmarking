@@ -18,6 +18,6 @@ calculation), so they come from a separate Materials Project query; TODO: add th
 
 **`reoriented_vs_standard_bulk.csv.gz`**: DFT slab frames of 8 compounds with the bulk energy per atom of the
 standard Materials Project cell (`E_bulk_standard`) and of the bulk cell reoriented so that its c axis is normal to
-the slab surface (`E_bulk_reoriented`), each with and without a k-point line density of 30, and the surface energy
-computed with each bulk reference. The plots use the line-density-30 rows (102 slab frames). TODO: add the
+the slab surface (`E_bulk_reoriented`), each with two k-point settings (VASP `KSPACING`, and a line density of 30),
+and the surface energy computed with each bulk reference. The plots use the line-density-30 rows (102 slab frames). TODO: add the
 calculations and script that made this file.
