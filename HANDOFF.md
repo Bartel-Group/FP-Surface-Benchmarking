@@ -53,12 +53,17 @@ were ported and checked against the paper PNGs: pixel-identical, except
 ## Remaining work
 
 1. **Cluster tasks** (below): done 2026-12-04. A: steps 10-12 rerun on MSI (jobs 8751421-3); every check held
-   (rows and original columns identical, mu_O identity to 2e-11, step-12 log values as listed). The author still
-   copies the new `data/11_csvs/intersection_mu_o_residuals.csv` to the laptop and reruns step 12 there (the
-   cluster has no Arial, so its PNG differs and was not committed). B: both producers found and ported
-   (`analysis/dft-reference-checks/`, commits b8e9478 and f0a76e0); open points for the author: the 3 mp-ids whose
-   2025 MP energy is r2SCAN (README there), and the `/scratch.global/<user>/...` calc paths inside the shipped
-   pydmclab `results.json.gz` files (here and in `dft/`).
+   (rows and original columns identical, mu_O identity to 2e-11, step-12 log values as listed). B: both producers
+   found and ported (`analysis/dft-reference-checks/`). The scratch calc paths inside the shipped pydmclab
+   `results.json.gz` files stay (author's decision).
+   **Laptop follow-ups** (the cluster has no Arial, so figures are rendered on the laptop):
+   - `data/11_csvs/intersection_mu_o_residuals.csv` is committed (force-added; `data/` is otherwise untracked) so it
+     arrives with `git pull`. Rerun step 12: `figures/intersection_mu_o_residuals_slope_buckets.png` must not change.
+     Then `git rm --cached` the CSV before release.
+   - The MP vs recomputed bulk energy table now leaves out the 3 bulks whose Materials Project energy was r2SCAN
+     only (3,236 points; MAE 0.037, RMSE 0.050 eV/atom, was 0.041 / 0.133). Rerun
+     `analysis/dft-reference-checks/scripts/plot-mp-vs-recomputed-bulk-energies.py` and commit the new
+     `figures/bulk_energies_comparison_*.png`; the author updates the SI figure and any N / MAE quoted in the text.
 2. **Environment file.** Add an `environment.yml` (or similar). Versions used for the results: mace-torch 0.3.12,
    torch 2.9.0, pymatgen 2025.5.28, ase 3.25.0, numpy 1.26.4, pandas 2.3.0, matplotlib 3.10.3, seaborn 0.13.2,
    scipy 1.15.3, ujson 5.10.0, tqdm 4.67.1, and pydmclab at commit `40d8ed1` (github.com/Bartel-Group/pydmclab).

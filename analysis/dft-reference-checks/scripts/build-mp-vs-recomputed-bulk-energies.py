@@ -4,15 +4,16 @@ Build the Materials Project vs recomputed bulk energy table plotted by plot-mp-v
 
 The queried energy of each mp-id is the uncorrected energy per atom of its Materials Project computed structure
 entry, taking GGA if present, else GGA+U, else r2SCAN. inputs/mp_queried_bulk_energies.csv.gz holds the values from
-the Materials Project query made for the paper (July 2025). The recomputed energy is our converged bulk energy from
+the Materials Project query made for the paper (July 2025). mp-ids whose only entry is r2SCAN are left out: their
+energy is not comparable with our GGA(+U) energies (3 in the 2025 query: mp-1210284, mp-1211178, mp-1211528). The recomputed energy is our converged bulk energy from
 dft/*/data/results.json.gz. Writes one row per mp-id that has both (composition, mpid, queried_e_per_at,
 recomputed_e_per_at) and checks it against inputs/mp_vs_recomputed_bulk_energies.csv.gz.
 
 With --requery, the queried energies are fetched again from Materials Project (needs MP_KEY) for the same mp-ids,
 written to <output-dir>/mp_queried_bulk_energies_requery.csv and compared with the shipped ones, and the table is
 built from the new values (<output-dir>/mp_vs_recomputed_bulk_energies_requery.csv). The database changes over time:
-a re-query in December 2026 found 11 of the 3,239 mp-ids without an entry and 15 energies changed, 3 of them by
-2.8-5.3 eV/atom because those mp-ids had only an r2SCAN entry in 2025 and have a GGA(+U) entry now.
+a re-query in December 2026 found 11 of the 3,239 mp-ids without an entry, 12 GGA(+U) energies changed by up to
+0.065 eV/atom, and the 3 r2SCAN-only mp-ids now have a GGA(+U) entry (so they would be kept).
 """
 
 import argparse
@@ -132,9 +133,13 @@ def report_requery_differences(shipped: pd.DataFrame, requeried: pd.DataFrame) -
 
 
 def build_table(queried: pd.DataFrame, recomputed: dict) -> pd.DataFrame:
-    """Rows of `queried` whose mp-id has a converged recomputed bulk energy."""
+    """Rows of `queried` with a GGA or GGA+U energy whose mp-id has a converged recomputed bulk energy."""
     table = queried.dropna(subset=["queried_e_per_at"])
-    table = table[table["mpid"].isin(recomputed)].copy()
+    table = table[table["mpid"].isin(recomputed)]
+    r2scan = table["mp_functional"] == "R2SCAN"
+    if r2scan.any():
+        print(f"Leaving out {r2scan.sum()} mp-ids with only an r2SCAN entry: {', '.join(table.loc[r2scan, 'mpid'])}")
+    table = table[~r2scan].copy()
     table["recomputed_e_per_at"] = table["mpid"].map(recomputed)
     return table[["composition", "mpid", "queried_e_per_at", "recomputed_e_per_at"]].reset_index(drop=True)
 

@@ -2,7 +2,7 @@
 """
 Plot the bulk energies we recomputed with OC22-compatible settings against the Materials Project energies (SI).
 
-Reads inputs/mp_vs_recomputed_bulk_energies.csv.gz (one row per converged bulk: mp-id, Materials Project GGA(+U)
+Reads inputs/mp_vs_recomputed_bulk_energies.csv.gz (one row per converged bulk with a GGA or GGA+U entry: mp-id, Materials Project GGA(+U)
 energy and our recomputed energy, eV/atom) and checks the recomputed energies against dft/*/data/results.json.gz.
 Saves to figures/: bulk_energies_comparison_combined.png, i.e. (a) hexbin parity plot and (b) histogram of
 recomputed - queried, each also saved on its own (_parity.png, _residuals.png).
@@ -86,12 +86,14 @@ def check_recomputed_energies(df: pd.DataFrame) -> None:
             for key, entry in json.load(handle).items():
                 if entry["results"].get("convergence"):
                     shipped[key.split("--")[1]] = entry["results"]["E_per_at"]
-    if set(df["mpid"]) != set(shipped):
-        raise ValueError(f"CSV mp-ids differ from the {len(shipped):,} converged bulks in dft/*/data/results.json.gz")
+    unknown = set(df["mpid"]) - set(shipped)
+    if unknown:
+        raise ValueError(f"{len(unknown)} CSV mp-ids are not converged bulks in dft/*/data/results.json.gz")
     max_diff = (df["recomputed_e_per_at"] - df["mpid"].map(shipped)).abs().max()
     if max_diff > 1e-8:
         raise ValueError(f"Recomputed energies differ from dft/*/data/results.json.gz by up to {max_diff:.3g} eV/atom")
-    print(f"Recomputed energies match the {len(shipped):,} converged bulks in dft/*/data/results.json.gz")
+    print(f"Recomputed energies match dft/*/data/results.json.gz ({len(df):,} of its {len(shipped):,} converged bulks; "
+          "the others have only an r2SCAN Materials Project entry)")
 
 
 def plot_hexbin(queried, recomputed, params, save_path):
