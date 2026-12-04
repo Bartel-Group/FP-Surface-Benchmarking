@@ -20,8 +20,8 @@ python scripts/2-plot-surface-phase-diagram.py
 
 `inputs/dft_results.json.gz`: VASP results (structure, energy per atom, convergence) for the RuO2(110) slabs of the
 three terminations (`"0"` O^cus, Ru18O38; `"1"` O^bridge, Ru20O40; `"2"` Ru, Ru20O38) and the RuO2 bulk reference
-cell (`"reference-bulk"`, Ru4O8), all with the OC22-compatible settings. These calculations were run outside this
-repository and are shipped compiled.
+cell (`"reference-bulk"`, Ru4O8). These calculations were run outside this repository (mbe-WF-tuning) and are
+shipped compiled.
 
 γ is computed with pydmclab `SlabTools` at T = 600 K over p_O2 = 10^-25 to 10^20 atm and plotted against μ_O at the
 same T and p_O2 (γ as a function of μ_O does not depend on T; T only sets the p_O2 axis). The bulk reference is the
