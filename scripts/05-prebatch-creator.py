@@ -10,7 +10,6 @@ the structure file name (e.g. slab_strucs_all).
 import argparse
 import shutil
 import sys
-import os
 from pathlib import Path
 
 

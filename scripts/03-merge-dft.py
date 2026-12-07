@@ -15,7 +15,6 @@ import argparse
 import functools
 import glob
 import gzip
-import json
 import multiprocessing as mp
 import os
 from typing import Dict, Tuple

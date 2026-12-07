@@ -103,8 +103,9 @@ running `dft/launcher.py`.
 ## Figures
 
 Each figure in the paper is made by one script, and all of them write to `figures/` at the top of the repository,
-where the paper figures (and the single panels the combined figures are assembled from) are tracked. The plotting
-scripts only read the CSVs under `data/`, so they can be rerun on a laptop once those are copied over.
+where the paper figures (and the single panels the combined figures are assembled from) are tracked. The pipeline's
+plotting scripts only read the CSVs under `data/`, so they can be rerun on a laptop once those are copied over; the
+`analysis/` scripts read the inputs shipped in their own folders.
 
 | Figure | Script |
 |---|---|
