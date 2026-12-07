@@ -14,8 +14,9 @@ scripts/                  pipeline steps 00-16 (Python scripts and their SLURM s
 dft/                      DFT bulk reference calculations (VASP via pydmclab) and their shipped results
 forward-pass-workflow/    batched SLURM evaluation of the MACE models (used by step 06)
 analysis/slab-depth/      force error, coordination and displacement vs depth below the surface
-analysis/ruo2-surface-phase-diagram/, analysis/perovskite-reconstructions/, analysis/dft-reference-checks/
-                          the RuO2(110) example, the perovskite reconstruction rankings and the DFT reference checks
+analysis/ruo2-surface-phase-diagram/, analysis/perovskite-reconstructions/, analysis/dft-reference-checks/,
+                          analysis/interface-energies/
+                          the RuO2(110) example, the perovskite reconstruction rankings, the DFT reference checks and the interface energies
 data/                     all inputs and outputs (created by the pipeline; not tracked)
 figures/                  every paper figure, from the scripts below (tracked)
 logs/                     job logs (not tracked)
@@ -118,6 +119,7 @@ scripts only read the CSVs under `data/`, so they can be rerun on a laptop once 
 | `relative_energies_static_vs_relaxed.png` | `analysis/perovskite-reconstructions/scripts/4-plot-relative-energies-static-vs-relaxed.py` |
 | `bulk_energies_comparison_combined.png` | `analysis/dft-reference-checks/scripts/plot-mp-vs-recomputed-bulk-energies.py` |
 | `bulk_energy_comparison_combined.png`, `surface_energy_comparison_combined.png` | `analysis/dft-reference-checks/scripts/plot-reoriented-vs-standard-bulk.py` |
+| `interfacial_energy_dft_vs_mace_omat_combined.png` | `analysis/interface-energies/scripts/plot-interfacial-energies-dft-vs-mace.py` |
 
 The violins of the static surface-energy residuals are drawn from a fixed-seed random subsample of 50,000 values per
 model; all other figures use every value.
@@ -138,3 +140,4 @@ Each runs on a laptop from the inputs shipped in its folder; see its README.
   against DFT, static and relaxed (main-text figure 8).
 - `analysis/dft-reference-checks/`: recomputed vs Materials Project bulk energies, and reoriented vs standard bulk
   cells (SI).
+- `analysis/interface-energies/`: MACE-OMat-0 vs DFT interfacial energies of perovskite (001)/(001) interfaces (SI).
