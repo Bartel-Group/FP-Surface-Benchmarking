@@ -47,13 +47,6 @@ class CacheManager:
         self._queue_status_cache_time = None
         self._batch_refs_cache = {}
         
-    def clear_all_runtime_caches(self):
-        """Clear all runtime caches."""
-        self._queue_status_cache = None
-        self._queue_status_cache_time = None
-        self._batch_refs_cache.clear()
-        print("All runtime caches cleared")
-    
     # ========== Queue Status Cache ==========
     
     def get_cached_queue_status(self) -> Optional[Dict[str, str]]:
@@ -125,11 +118,6 @@ class CacheManager:
                 "data": batch_refs,
                 "mtime": file_mtime
             }
-    
-    def clear_batch_refs_cache(self):
-        """Clear batch reference file cache."""
-        self._batch_refs_cache.clear()
-        print("Batch reference cache cleared")
     
     # ========== Persistent Job Cache ==========
     
@@ -315,35 +303,6 @@ class CacheManager:
         completion_cache[batch_id] = cache_entry
         return job_cache
     
-    # ========== Cache Statistics ==========
-    
-    def get_cache_statistics(self) -> Dict[str, Any]:
-        """
-        Get statistics about current cache usage.
-        
-        Returns:
-            Dictionary with cache statistics
-        """
-        queue_cache_age = None
-        if self._queue_status_cache_time is not None:
-            queue_cache_age = time.time() - self._queue_status_cache_time
-            
-        return {
-            "queue_cache": {
-                "enabled": not self.no_cache,
-                "ttl": self.queue_cache_ttl,
-                "has_data": self._queue_status_cache is not None,
-                "age_seconds": queue_cache_age,
-                "is_valid": self.get_cached_queue_status() is not None
-            },
-            "batch_refs_cache": {
-                "enabled": not self.no_cache,
-                "entries": len(self._batch_refs_cache),
-                "cached_files": list(self._batch_refs_cache.keys())
-            },
-            "runtime_caches_disabled": self.no_cache
-        }
-
     def refresh_completion_cache(self, calcs_dir: str, completion_checker=None) -> Dict[str, Any]:
         """
         Force refresh of completion status cache for all batches.

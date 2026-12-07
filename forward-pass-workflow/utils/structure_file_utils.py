@@ -8,7 +8,7 @@ particularly JSON files containing atomic structure data.
 import os
 import json
 import warnings
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, Optional
 from pathlib import Path
 
 try:

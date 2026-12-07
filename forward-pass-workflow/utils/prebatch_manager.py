@@ -8,7 +8,6 @@ them for all models, reducing redundant JSON parsing and memory overhead.
 
 import json
 import hashlib
-import time
 from pathlib import Path
 from typing import Dict, Optional, Tuple, List
 from datetime import datetime
@@ -316,15 +315,6 @@ class PrebatchManager:
             Full Path object to prebatch directory
         """
         return self.prebatch_root / prebatch_dir_name
-    
-    def list_prebatches(self) -> Dict[str, Dict]:
-        """
-        List all registered prebatches.
-        
-        Returns:
-            Dictionary of prebatch_name -> metadata
-        """
-        return self._metadata.get("prebatches", {})
     
     def create_prebatch_dir_name(self, data_name: str, batch_size: int) -> str:
         """

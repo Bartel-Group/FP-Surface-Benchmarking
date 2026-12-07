@@ -8,7 +8,7 @@ See pydmclab/mlp for architecture details.
 from __future__ import annotations
 
 import os
-from typing import Dict, Any, List, Optional, Literal, Union, TYPE_CHECKING
+from typing import Dict, Any, List, Optional, Literal, Union
 from dataclasses import dataclass, asdict
 
 from ase import units

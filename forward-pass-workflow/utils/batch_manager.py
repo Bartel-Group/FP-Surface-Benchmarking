@@ -159,13 +159,6 @@ class BatchManager:
         except Exception as e:
             return False
 
-    def clear_batch_cache(self):
-        """
-        Clear batch reference file cache to free memory.
-        """
-        self.cache_manager.clear_batch_refs_cache()
-        print("All caches cleared via CacheManager")
-
     def load_batch_refs_cached(self, batch_ref_file: str) -> Dict[str, Any]:
         """
         Load batch reference file with caching to avoid repeated file I/O.

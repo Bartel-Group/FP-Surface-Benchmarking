@@ -9,7 +9,6 @@ import subprocess
 import warnings
 import os
 from typing import Dict, Optional, List, Tuple
-from pathlib import Path
 
 
 class SlurmManager:
@@ -128,35 +127,6 @@ class SlurmManager:
         except Exception as e:
             warnings.warn(f"Error checking SLURM queue: {e}")
             return {}, {}
-    
-    def check_job_status(self, job_id: str) -> Optional[str]:
-        """
-        Check the status of a specific job.
-        
-        Args:
-            job_id: SLURM job ID
-            
-        Returns:
-            Job status string or None if not found
-        """
-        try:
-            cmd = ["squeue", "-j", job_id, "--format=%T", "--noheader"]
-            result = subprocess.run(
-                cmd,
-                capture_output=True,
-                text=True,
-                check=True
-            )
-            
-            status = result.stdout.strip()
-            return status if status else None
-            
-        except subprocess.CalledProcessError:
-            # Job might have completed and is no longer in queue
-            return None
-        except Exception as e:
-            warnings.warn(f"Error checking job {job_id} status: {e}")
-            return None
     
     def _parse_squeue_output(self, output: str) -> Dict[str, str]:
         """

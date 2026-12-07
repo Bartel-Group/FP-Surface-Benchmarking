@@ -6,7 +6,7 @@ This module provides utilities for generating prediction and SLURM scripts
 for ML interatomic potential calculations.
 """
 import os
-from typing import Dict, Any, List
+from typing import Dict, Any
 
 
 class ScriptGenerator:

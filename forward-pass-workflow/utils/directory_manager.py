@@ -6,7 +6,6 @@ This module provides directory structure management and project setup functional
 """
 import os
 import warnings
-from typing import Dict
 
 
 class DirectoryManager:
