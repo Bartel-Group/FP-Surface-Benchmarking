@@ -121,8 +121,7 @@ scripts only read the CSVs under `data/`, so they can be rerun on a laptop once 
 | `bulk_energy_comparison_combined.png`, `surface_energy_comparison_combined.png` | `analysis/dft-reference-checks/scripts/plot-reoriented-vs-standard-bulk.py` |
 | `interfacial_energy_dft_vs_mace_omat_combined.png` | `analysis/interface-energies/scripts/plot-interfacial-energies-dft-vs-mace.py` |
 
-The violins of the static surface-energy residuals are drawn from a fixed-seed random subsample of 50,000 values per
-model; all other figures use every value.
+All figures use every value.
 
 ## Slab depth analysis
 

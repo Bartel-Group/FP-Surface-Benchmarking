@@ -18,7 +18,6 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import matplotlib.ticker as ticker
 from matplotlib import patheffects as pe
-import numpy as np
 import pandas as pd
 
 from surface_energy_schematic import draw_pipeline_schematic
@@ -39,7 +38,6 @@ SAMPLE_TYPE_TO_SECTION = {
 }
 RESIDUAL_UNIT_SCALE = 1000.0   # eV/A^2 -> meV/A^2
 ZOOM = 60.0                    # meV/A^2, half-range of the middle (core) panel
-MAX_VIOLIN_POINTS = 50000      # violins are drawn from a fixed-seed subsample of at most this many values
 
 
 def set_rc_params(font_family="arial"):
@@ -123,7 +121,7 @@ def plot_residual_violin_broken(plot_df, output_dir, save_name, from_initial=Fal
             "median": float(model_data.median()),
         }
 
-    # Truncated (and, for large sets, subsampled) data for the violin shapes only
+    # Truncated data (every value but the extreme tails) for the violin shapes only
     violin_data = []
     outlier_prop = 0.00005
     for model in model_order:
@@ -131,8 +129,6 @@ def plot_residual_violin_broken(plot_df, output_dir, save_name, from_initial=Fal
         lower_bound = model_data.quantile(outlier_prop / 2)
         upper_bound = model_data.quantile(1 - outlier_prop / 2)
         truncated_data = model_data[(model_data >= lower_bound) & (model_data <= upper_bound)].values
-        if len(truncated_data) > MAX_VIOLIN_POINTS:
-            truncated_data = np.random.default_rng(0).choice(truncated_data, MAX_VIOLIN_POINTS, replace=False)
         violin_data.append(truncated_data)
 
     for ax in [ax_top, ax_mid, ax_bottom]:
