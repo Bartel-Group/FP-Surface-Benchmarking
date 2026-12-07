@@ -35,7 +35,6 @@ MODEL_DISPLAY_NAMES = {
     "mace-omat": "MACE-OMat-0",
 }
 VIOLIN_ZOOM = 4.5              # eV, half-range of the middle (core) violin panel
-MAX_VIOLIN_POINTS = 50000      # violins are drawn from a fixed-seed subsample of at most this many values
 
 SLOPE_BUCKET_CUTOFF = 0.028    # O/A^2, |delta Gamma_O| separating the two buckets of panels (b) and (c)
 # |slope difference| <= / > cutoff; outside the plasma model colours so buckets are not read as models
@@ -161,8 +160,6 @@ def draw_residual_violin_broken(df, ax_top, ax_mid, ax_bottom, stats_ax, zoom) -
         lower_bound = model_data.quantile(outlier_prop / 2)
         upper_bound = model_data.quantile(1 - outlier_prop / 2)
         truncated_data = model_data[(model_data >= lower_bound) & (model_data <= upper_bound)].values
-        if len(truncated_data) > MAX_VIOLIN_POINTS:
-            truncated_data = np.random.default_rng(0).choice(truncated_data, MAX_VIOLIN_POINTS, replace=False)
         violin_data.append(truncated_data)
 
     for ax in [ax_top, ax_mid, ax_bottom]:
