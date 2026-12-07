@@ -251,9 +251,10 @@ def save_combined_figure(parity_path, residuals_path, output_path):
     for ax, image_path in zip(axes, (parity_path, residuals_path)):
         ax.imshow(plt.imread(image_path))
         ax.axis("off")
+    # The panels have different aspect ratios, so their tops differ; put both labels at the higher top
+    label_y = max(ax.get_position().y1 for ax in axes) + 0.01
     for ax, label in zip(axes, ("(a)", "(b)")):
-        position = ax.get_position()
-        fig.text(position.x0, position.y1 + 0.01, label, ha="left", va="bottom", fontsize=28, fontweight="bold")
+        fig.text(ax.get_position().x0, label_y, label, ha="left", va="bottom", fontsize=28, fontweight="bold")
 
     fig.savefig(output_path, dpi=300, bbox_inches="tight")
     print(f"Combined parity and residual figure saved to: {output_path}")
