@@ -30,6 +30,7 @@ DFT_RESULTS = [os.path.join(REPO_DIR, "dft", u, "data", "results.json.gz") for u
 PLOT_PURPLE = plt.cm.plasma(0.15)
 PARITY_FONT_SCALE = 1.1
 PARITY_LIM = (-15, 0)          # eV/atom, covers all queried and recomputed energies
+RESIDUAL_BIN_WIDTH = 0.02      # eV/atom
 
 
 def set_rc_params(font_family="arial"):
@@ -150,7 +151,7 @@ def plot_hexbin(queried, recomputed, params, save_path):
 
     stats_dict = calculate_statistics(queried, recomputed)
     legend_el = [
-        Line2D([], [], linestyle="none", marker=None, label=f"MAE = {stats_dict['mae']:.3f}"),
+        Line2D([], [], linestyle="none", marker=None, label=f"MAD = {stats_dict['mae']:.3f}"),
         Line2D([], [], linestyle="none", marker=None, label=f"$R^2$ = {stats_dict['r2']:.3f}"),
         Line2D([], [], linestyle="none", marker=None, label=f"N = {stats_dict['n_points']:,}"),
     ]
@@ -178,10 +179,15 @@ def plot_residuals(queried, recomputed, save_path):
     mean_residual = np.mean(residuals)
     median_residual = np.median(residuals)
 
+    # Fixed-width bins with edges on multiples of RESIDUAL_BIN_WIDTH
+    bin_edges = RESIDUAL_BIN_WIDTH * np.arange(
+        np.floor(residuals.min() / RESIDUAL_BIN_WIDTH), np.ceil(residuals.max() / RESIDUAL_BIN_WIDTH) + 1
+    )
+
     fig, ax = plt.subplots(1, 1, figsize=(10, 8.4))
     sns.histplot(
         data=residuals,
-        bins=300,
+        bins=bin_edges,
         color=PLOT_PURPLE,
         kde=False,
         ax=ax,
@@ -233,9 +239,10 @@ def save_combined_figure(parity_path, residuals_path, output_path):
     for ax, image_path in zip(axes, (parity_path, residuals_path)):
         ax.imshow(plt.imread(image_path))
         ax.axis("off")
+    # The panels have different aspect ratios, so their tops differ; put both labels at the higher top
+    label_y = max(ax.get_position().y1 for ax in axes) + 0.01
     for ax, label in zip(axes, ("(a)", "(b)")):
-        position = ax.get_position()
-        fig.text(position.x0, position.y1 + 0.01, label, ha="left", va="bottom", fontsize=28, fontweight="bold")
+        fig.text(ax.get_position().x0, label_y, label, ha="left", va="bottom", fontsize=28, fontweight="bold")
 
     fig.savefig(output_path, dpi=300, bbox_inches="tight")
     print(f"Combined parity and residual figure saved to: {output_path}")

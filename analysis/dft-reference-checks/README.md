@@ -23,7 +23,7 @@ The queried energy is the uncorrected energy per atom of the mp-id's Materials P
 taking GGA if present, else GGA+U (2,207 GGA, 1,029 GGA+U). Three converged bulks had only an r2SCAN entry in the
 query, Nb13AgO33 (mp-1210284), KTi4O8 (mp-1211178) and KV3O7 (mp-1211528); an r2SCAN energy is not comparable with
 our GGA(+U) energy (2.8-5.3 eV/atom apart), so they are left out. An earlier version of the figure included them
-(3,239 points; MAE 0.041, RMSE 0.133 eV/atom, against 0.037 and 0.050 without them).
+(3,239 points; mean absolute difference 0.041, RMSE 0.133 eV/atom, against 0.037 and 0.050 without them).
 
 The queried energies are not the entries of `dft/*/data/query.json.gz` for every mp-id (for about half, that query
 returned a different calculation): they come from a separate query of all OC22 mp-ids made in July 2025, shipped as

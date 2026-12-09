@@ -167,7 +167,7 @@ def plot_parity(x_vals, y_vals, quantity, params, save_path):
     stats_dict = calculate_statistics(x_vals, y_vals)
     mae_format = ".4f" if quantity == "bulk" else ".2f"
     legend_el = [
-        Line2D([], [], linestyle="none", marker=None, label=f"MAE = {stats_dict['mae']:{mae_format}}"),
+        Line2D([], [], linestyle="none", marker=None, label=f"MAD = {stats_dict['mae']:{mae_format}}"),
         Line2D([], [], linestyle="none", marker=None, label=f"$R^2$ = {stats_dict['r2']:.3f}"),
         Line2D([], [], linestyle="none", marker=None, label=f"N = {stats_dict['n_points']:,}"),
     ]
@@ -247,9 +247,10 @@ def save_combined_figure(parity_path, residuals_path, output_path):
     for ax, image_path in zip(axes, (parity_path, residuals_path)):
         ax.imshow(plt.imread(image_path))
         ax.axis("off")
+    # The panels have different aspect ratios, so their tops differ; put both labels at the higher top
+    label_y = max(ax.get_position().y1 for ax in axes) + 0.01
     for ax, label in zip(axes, ("(a)", "(b)")):
-        position = ax.get_position()
-        fig.text(position.x0, position.y1 + 0.01, label, ha="left", va="bottom", fontsize=28, fontweight="bold")
+        fig.text(ax.get_position().x0, label_y, label, ha="left", va="bottom", fontsize=28, fontweight="bold")
 
     fig.savefig(output_path, dpi=300, bbox_inches="tight")
     print(f"Combined parity and residual figure saved to: {output_path}")
