@@ -53,6 +53,10 @@ CLEAVAGE_COLUMNS = (
 )
 
 
+BUCKET_LEGEND_LOC = "upper right"
+B_YMAX = 0.30                  # top of the (b) y axis, high enough that the legend clears the bars
+
+
 def set_rc_params(font_family="arial"):
     """Set matplotlib parameters for consistent plot styling."""
     params = {
@@ -428,10 +432,10 @@ def main() -> None:
     ax_mid.yaxis.set_major_locator(MultipleLocator(2))   # -4, -2, 0, 2, 4 within the +/-4.5 eV core
     for ax in (ax_top, ax_mid):                      # shared x: model names only on the bottom axis
         plt.setp(ax.get_xticklabels(), visible=False)
-    draw_bucket_histogram(ax_b, slope, mu_error, MIN_MU_ERROR, MU_ERROR_LABEL, legend_loc=None)
-    draw_bucket_histogram(ax_c, slope, cleavage_error, MIN_ENERGY_ERROR, ENERGY_ERROR_LABEL, legend_loc="upper left")
-    for ax in (ax_b, ax_c):                          # shared y range; headroom for the bucket legend in (c)
-        ax.set_ylim(0, 0.22)
+    draw_bucket_histogram(ax_b, slope, mu_error, MIN_MU_ERROR, MU_ERROR_LABEL, legend_loc=BUCKET_LEGEND_LOC)
+    draw_bucket_histogram(ax_c, slope, cleavage_error, MIN_ENERGY_ERROR, ENERGY_ERROR_LABEL, legend_loc=None)
+    ax_b.set_ylim(0, B_YMAX)                         # headroom for the bucket legend in (b)
+    ax_c.set_ylim(0, 0.22)
     ax_b.set_xlim(0.01, 10)                          # zoom on the bulk of each distribution; tails are cut off
     ax_c.set_xlim(0.1, 100)
     add_panel_label(ax_top, "(a)", -0.13)
